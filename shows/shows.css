@@ -291,3 +291,27 @@ details.profile p{margin:8px 0 2px;color:var(--ink-2)}
 .sh-todo{display:flex;align-items:center;gap:8px;width:100%;margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .sh-todo:hover{background:rgba(255,255,255,.22)}
 .sh-todo span{flex:1;min-width:0}
+/* Recording the meeting */
+.recbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:0 0 12px;padding:10px 12px;border:2px dashed #bcd2c8;border-radius:14px;background:var(--mist-3);min-width:0}
+.recbox .btn.rec{font-weight:700;background:#fff}
+.recbox .rechint{flex:1 1 100%;font-size:12.5px;color:var(--ink-3);line-height:1.4}
+.recbox .rt{font-variant-numeric:tabular-nums}
+.recbox.on{border-style:solid;border-color:#c0392b;background:#fdf1ef}
+.recbox.on .rt{color:#a5281b;flex:1}
+.recbox .dot{width:12px;height:12px;border-radius:50%;background:#d0362a;animation:recpulse 1.2s ease-in-out infinite;flex:none}
+@keyframes recpulse{50%{opacity:.25}}
+.recbox.got{border-style:solid;border-color:var(--jor)}
+.recbox.got .rt{flex:1}
+.recbox audio,.meet audio{width:100%;max-width:100%;height:40px;flex:1 1 100%}
+.meet{margin:0 0 12px}
+.meet .readhead span{display:flex;align-items:center;gap:6px}
+.talk{background:var(--mist-3);border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.talk p{margin:0 0 6px}
+.talk ul{margin:0;padding-left:18px}
+.talk li{margin:2px 0;overflow-wrap:anywhere}
+.heard{margin:0 0 8px}
+.heard summary{cursor:pointer;font-weight:600;color:var(--jor);padding:4px 0}
+.heard .said{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.5;max-height:60vh;overflow:auto;border:1px solid var(--line-2);border-radius:10px;padding:10px 12px;background:#fff}
+.playbox:empty{display:none}
+.playbox{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.recbox .dot{animation:none}}

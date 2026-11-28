@@ -35,6 +35,8 @@ window.UI = (function () {
     swap: '<path d="M17 3l4 4-4 4"/><path d="M3 7h18"/><path d="M7 21l-4-4 4-4"/><path d="M21 17H3"/>', grid: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
     msg: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>', img: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/>',
     pin: '<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>',
+    mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4M8 22h8"/>', stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
+    play: '<path d="M7 4v16l13-8z"/>',
     camera: '<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
     selfie: '<circle cx="12" cy="9" r="3.2"/><path d="M6.5 19a5.5 5.5 0 0 1 11 0"/><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/>',
     spark: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/>',
@@ -58,9 +60,9 @@ window.UI = (function () {
       '<div class="b">' + o.body + '</div>' + (o.foot === false ? '' : '<div class="ft">' + (o.foot || '<button class="btn" data-x>Close</button>') + '</div>') + '</div>';
     document.body.appendChild(wrap);
     const close = () => { wrap.remove(); document.removeEventListener('keydown', key); };
-    const key = e => { if (e.key === 'Escape') close(); };
+    const key = e => { if (e.key === 'Escape' && !o.keep) close(); };
     document.addEventListener('keydown', key);
-    wrap.addEventListener('mousedown', e => { if (e.target === wrap) close(); });
+    wrap.addEventListener('mousedown', e => { if (e.target === wrap && !o.keep) close(); });       // keep: a form being filled in at the stand never closes by a stray tap
     wrap.querySelectorAll('[data-x]').forEach(b => b.addEventListener('click', close));
     const first = wrap.querySelector('[data-focus]') || wrap.querySelector('input,select,textarea');
     if (first) setTimeout(() => first.focus(), 30);

@@ -209,7 +209,7 @@
       '<span class="sy">' + I('check', 'sm') + 'Up to date' + (S.syncedAt ? ' · ' + new Date(S.syncedAt).toTimeString().slice(0, 5) : '') + '</span>';
     const why = API.OUT.why;
     $('#note').innerHTML = n ? '<div class="outbox' + (API.OUT.busy ? ' going' : '') + '">' + I(API.OUT.busy ? 'refresh' : 'nosignal') + '<span class="sp">' +
-      (API.OUT.busy ? 'Sending ' + n + (n === 1 ? ' thing' : ' things') + ' to Trade Shows… (photos can take a little while)' : n + (n === 1 ? ' thing is' : ' things are') + ' saved on this phone, waiting to go.' + (why ? '<br><small>' + esc(why) + '</small>' : '')) +
+      (API.OUT.busy || API.OUT.rec ? 'Sending ' + n + (n === 1 ? ' thing' : ' things') + ' to Trade Shows… (photos and recordings can take a little while)' : n + (n === 1 ? ' thing is' : ' things are') + ' saved on this phone, waiting to go.' + (why ? '<br><small>' + esc(why) + '</small>' : '')) +
       '</span>' + (API.OUT.busy ? '' : '<button class="btn sm" id="oflush">Send now</button>') + '<button class="btn sm" id="oshow">Show me</button></div>' : '';
     const b = $('#oflush'); if (b) b.onclick = () => API.flush();
     const sm = $('#oshow'); if (sm) sm.onclick = waitingDialog;
@@ -220,6 +220,7 @@
     const list = await API.pending();
     const what = it => it.a === 'show.save' ? 'New show: ' + it.body.show.name : it.a === 'met.remove' ? 'Removing someone' :
       it.a === 'met.save' ? (it.body.met.id ? 'Change to ' : 'Met ') + ([it.body.met.name, it.body.met.company].filter(Boolean).join(', ') || 'someone') + (it.body.photos && Object.keys(it.body.photos).length ? ' (with photos)' : '') :
+      it.a === 'met.audio' ? 'The meeting with ' + (((S.met.find(m => m.id === it.body.id) || {}).company) || 'someone') + ', for Gemini to write up (the recording stays on this phone)' + (it.failed ? ' — couldn’t send: ' + it.failed : '') :
       it.a === 'met.addphoto' ? (it.body.which === 'selfie' ? 'A selfie for ' : 'A card for ') + (((S.met.find(m => m.id === it.body.id) || {}).company) || 'someone') : it.a;
     UI.dialog({ title: 'Waiting on this phone', wide: true,
       body: (API.OUT.why ? '<p class="warnbox">' + I('warn', 'sm') + ' Last try: ' + esc(API.OUT.why) + '</p>' : '') + (list.length ? '<div class="mlist">' + list.map(([k, it]) => '<div class="mrow" style="cursor:default"><div class="bd"><b>' + esc(what(it)) + '</b><div class="l2">saved ' + esc(new Date(it.at).toLocaleString()) + '</div></div><button class="btn sm dngr" data-k="' + esc(k) + '">Remove</button></div>').join('') + '</div>' : '<div class="empty">Nothing waiting — all sent.</div>'),
@@ -440,7 +441,7 @@
   function hay(m) {
     const s = showOf(m.showId);
     return fold([m.name, m.company, m.title, m.email, m.phone, m.city, country(m.country), m.country, REGIONS[REGION_OF[m.country]], s.name, s.city, country(s.country),
-      m.notes, m.read, m.tags, m.summary, m.nextStep, m.others, m.profile, m.slot, nameOf(m.by), nameOf(m.owner), (m.refs || []).join(' '), m.priority ? 'p' + m.priority : '',
+      m.notes, m.read, m.talk, m.heard, m.tags, m.summary, m.nextStep, m.others, m.profile, m.slot, nameOf(m.by), nameOf(m.owner), (m.refs || []).join(' '), m.priority ? 'p' + m.priority : '',
       whenWords(m.met), m.website, String(m.phone || '').replace(/\D/g, '')].join('   '));
   }
   /* "March", "Mar 2026", "2026": the month they were met is something people remember. */
@@ -476,7 +477,7 @@
     if (!words.length) return '';
     const plain = fold([m.name, m.company, m.title, m.email, showOf(m.showId).name].join(' '));
     if (words.every(w => plain.indexOf(w) >= 0)) return '';
-    const src = [m.notes, m.read, m.summary].filter(Boolean).join(' · '), f = fold(src), w = words.find(x => f.indexOf(x) >= 0);
+    const src = [m.notes, m.read, m.summary, m.talk, m.heard].filter(Boolean).join(' · '), f = fold(src), w = words.find(x => f.indexOf(x) >= 0);
     if (!w) return '';
     const at = f.indexOf(w), a = Math.max(0, at - 40), b = Math.min(src.length, at + w.length + 60);
     return (a ? '…' : '') + mark(src.slice(a, b), words) + (b < src.length ? '…' : '');
@@ -724,7 +725,7 @@
       '<div class="newshow hidden" id="newshow"><div class="g2">' + UI.field('Name of the show', '<input class="in" name="sname" placeholder="e.g. ITB Berlin 2027">') + UI.field('City', '<input class="in" name="scity" placeholder="e.g. Berlin">') + '</div>' +
       '<div class="g3">' + UI.field('Country', UI.pick('scountry', 'country', '')) + UI.field('Starts', '<input class="in" type="date" name="sstarts" value="' + esc(today()) + '">') + UI.field('Ends', '<input class="in" type="date" name="sends" value="' + esc(today()) + '">') + '</div></div>' +
       (isNew ? '<div class="shots">' + shotBox('selfie', 'selfie', 'Selfie with them', 'so you know them next time', 'user') +
-        shotBox('card', 'camera', 'Their card or the notes', S.reading ? 'Gemini reads it for you' : 'kept with them', 'environment') + '</div><div id="readbox"></div>' : '') +
+        shotBox('card', 'camera', 'Their card or the notes', S.reading ? 'Gemini reads it for you' : 'kept with them', 'environment') + '</div><div id="readbox"></div>' + recBox() : '') +
       '<div class="g2">' + UI.field('Company', '<input class="in" name="company" autocomplete="off" value="' + esc(m.company || '') + '">') + UI.field('Person met', '<input class="in" name="name" autocomplete="off" value="' + esc(m.name || '') + '">') + '</div>' +
       '<div id="before"></div>' +
       '<label class="f" style="margin-bottom:4px"><span>Priority — 1 is the most important</span></label><div class="seg" style="margin-bottom:12px">' + ['1', '2', '3'].map(p => '<button type="button" data-p="' + p + '" class="p' + p + (m.priority === p ? ' on' : '') + '">' + p + '<span>' + PRN[p] + '</span></button>').join('') + '</div><input type="hidden" name="priority" value="' + esc(m.priority || '') + '">' +
@@ -848,13 +849,14 @@
     const shots = {};
     let readDone = false;
     UI.dialog({
-      title: 'Met someone', wide: true, body: personForm({}, true),
+      title: 'Met someone', wide: true, keep: true, body: personForm({}, true),
       foot: '<button class="btn" data-x>Cancel</button><button class="btn" data-next>Save &amp; next</button><button class="btn p" data-ok>' + I('check', 'sm') + 'Save</button>',
       on: (el, close) => {
         el.classList.add('cap');
         const sel = el.querySelector('[name=showId]');
         if (!S.shows.length) { sel.value = '+'; el.querySelector('#newshow').classList.remove('hidden'); }
         wireForm(el, {});
+        const rec = wireRec(el);
         $$('[data-shot]', el).forEach(inp => inp.addEventListener('change', async () => {
           const file = inp.files[0]; inp.value = '';
           if (!file) return;
@@ -894,7 +896,7 @@
             const key = uid(), x = Object.assign(formValues(el), { showId, key });
             delete x.status;
             if (shots.read) { x.tags = shots.read.tags; x.summary = shots.read.summary; x.readText = shots.read.notes; }
-            needThree(el, x, !!(shots.selfie || shots.card));
+            needThree(el, x, !!(shots.selfie || shots.card || rec.has()));
             try { localStorage.setItem('jorshows.lastShow', showId); } catch (e) { }
             /* On the phone at once, sent behind. */
             const local = 'tmp' + key;
@@ -902,14 +904,24 @@
             await API.keep();
             const photos = {};
             ['selfie', 'card'].forEach(k => { if (shots[k]) photos[k] = { data: shots[k].data, thumb: shots[k].thumb }; });
-            await API.queue({ a: 'met.save', body: { met: x, photos, read: !readDone && !!shots.card }, after: 'met', local });
-            UI.toast((x.name || x.company || 'Saved') + ' — saved.' + (Object.keys(photos).length ? ' The photos send on their own — carry on.' : ''));
+            await API.queue({ a: 'met.save', body: { met: x, photos, read: !readDone && !!shots.card, rec: rec.has() }, after: 'met', local });      // rec: a recording follows, so it counts as something to know them by
+            const took = await rec.take();
+            if (took) await keepRecording(S.met.find(m => m.id === local), took);
+            const ph = Object.keys(photos).length, who = x.name || x.company;
+            UI.toast((who ? who + ' — saved.' : 'Saved.') + (took && ph ? ' The recording and photos send on their own — carry on.' : took ? ' The recording sends on its own — carry on.' : ph ? ' The photos send on their own — carry on.' : ''));
             close(); paint();
             if (next) capture();
           } catch (e) { UI.toast(e.message, 6000); btns.forEach(b => b.disabled = false); }
         };
         el.querySelector('[data-ok]').onclick = () => save(false);
         el.querySelector('[data-next]').onclick = () => save(true);
+        /* Cancel with a recording: said first, so a meeting is never thrown away by a slip. */
+        const cx = el.querySelector('[data-x]');
+        cx.addEventListener('click', async e => {
+          if (!rec.has() || cx._sure) return;
+          e.stopImmediatePropagation(); e.preventDefault();
+          if (await UI.confirm('Throw the recording away?', 'Nothing is saved — the recording of this meeting goes too.', 'Throw it away', true)) { await rec.drop(); cx._sure = true; cx.click(); }
+        }, true);
       }
     });
   }
@@ -933,7 +945,8 @@
           (co ? '<a href="#" data-co="' + esc(co.key) + '">' + I('grid', 'sm') + ' Everyone from ' + esc(co.name) + ' (' + Object.keys(co.people).length + ')</a>' : '') + '</div>' : '') +
         (photos ? '<div class="photos3">' + photos + '</div>' : '') +
         addShots(m) +
-        (m.summary ? '<p style="margin:0 0 8px"><b>' + I('spark', 'sm') + ' ' + esc(m.summary) + '</b></p>' : '') +
+        meetingBlock() +
+        (m.summary && String(m.talk || '').indexOf(m.summary) !== 0 ? '<p style="margin:0 0 8px"><b>' + I('spark', 'sm') + ' ' + esc(m.summary) + '</b></p>' : '') +
         readField(m, 'Read from the photo') +
         sheetBits(m) + personForm(m, false) + '<p class="mini" style="color:var(--ink-3);margin-top:10px">Met by ' + esc(nameOf(m.by) || 'someone who has left') + (m.created ? ' · put in ' + esc(UI.when(m.created)) : '') + '</p>',
       foot: (mine && !m._local ? '<button class="btn dngr" data-rm>' + I('trash', 'sm') + 'Remove</button>' : '') + '<span style="flex:1"></span><button class="btn" data-x>Close</button>' +
@@ -941,8 +954,9 @@
       on: (el, close) => {
         el.classList.add('cap');
         wireForm(el, m); wireSheetBits(el); wireRead(el, m);
-        if (m._local) $$('input,select,textarea,button[data-p],[data-reread]', el).forEach(x => { if (!x.dataset.add) x.disabled = true; });
+        if (m._local) $$('input,select,textarea,button[data-p],[data-reread]', el).forEach(x => { if (!x.dataset.add && !x.closest('.recbox')) x.disabled = true; });
         wireAddShots(el, m);
+        wireMeeting(el, m);
         thumbs(el);
         $$('[data-photo]', el).forEach(p => p.onclick = () => bigPhoto(m, p.dataset.photo));
         $$('[data-goto]', el).forEach(a => a.onclick = e => { e.preventDefault(); close(); openMet(a.dataset.goto); });
@@ -973,6 +987,135 @@
       }
     });
   }
+  /* ══ Recording the meeting ══════════════════════════════════════════
+     Started in Met someone (or on someone's page) and kept going while the form is filled in. On Save it stops and
+     goes behind the save, last in the queue and on its own lane, so the next person can be started at once.
+     Gemini writes it up when it arrives; the recording stays in the show's Drive folder to play or write up again. */
+  const REC_MAX = 20 * 60;          // twenty minutes, then it stops on its own
+  const REC = { mr: null, stream: null, chunks: [], started: 0, lock: null, tick: null, type: '', done: null, why: '' };
+  function recBox() {
+    return '<div class="recbox" id="recbox"><button type="button" class="btn rec" data-rec>' + I('mic', 'sm') + 'Record the meeting</button>' +
+      '<span class="rechint">Ask them first — “mind if I record this so I don’t miss anything?” Gemini writes it up for you.</span></div>';
+  }
+  const mmss = s => Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2);
+  function wireRec(el, onDone) {
+    const box = el.querySelector('#recbox');
+    let got = null;            // { blob, secs, url }
+    const show = () => {
+      if (!box) return;
+      if (REC.mr && REC.el === el) {
+        const s = (Date.now() - REC.started) / 1000;
+        box.className = 'recbox on';
+        box.innerHTML = '<span class="dot"></span><b class="rt">Recording ' + mmss(s) + '</b><button type="button" class="btn sm" data-recstop>' + I('stop', 'sm') + 'Stop</button>' +
+          '<span class="rechint">Keep Trade Shows open on the screen — fill in the rest while you talk. Save stops it.</span>';
+        box.querySelector('[data-recstop]').onclick = async () => { await stop(); };
+      } else if (got) {
+        box.className = 'recbox got';
+        box.innerHTML = I('check', 'sm') + '<b class="rt">Recorded ' + mmss(got.secs) + '</b><audio controls preload="none" src="' + got.url + '"></audio>' +
+          '<button type="button" class="btn sm dngr" data-recdrop>' + I('trash', 'sm') + 'Remove</button>' +
+          '<span class="rechint">' + (onDone ? 'Kept on this phone.' : 'Kept on this phone when you save' + (S.reading ? ', and Gemini writes it up behind.' : '.')) + '</span>';
+        const d = box.querySelector('[data-recdrop]');
+        if (onDone) d.remove(); else d.onclick = async () => { if (await UI.confirm('Remove the recording?', 'It hasn’t been saved anywhere yet.', 'Remove', true)) { await drop(); show(); } };
+      } else {
+        box.className = 'recbox';
+        box.innerHTML = '<button type="button" class="btn rec" data-rec>' + I('mic', 'sm') + 'Record the meeting</button><span class="rechint">' + (REC.why ? esc(REC.why) : 'Ask them first — “mind if I record this so I don’t miss anything?” Gemini writes it up for you.') + '</span>';
+        box.querySelector('[data-rec]').onclick = start;
+      }
+    };
+    async function start() {
+      if (REC.mr) { UI.toast('Another meeting is being recorded — stop that one first.'); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { UI.toast('This phone’s browser can’t record here — update it, or type the notes.', 7000); return; }
+      REC.why = '';
+      try { REC.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); }
+      catch (e) { UI.toast(e && e.name === 'NotAllowedError' ? 'The microphone is turned off for Trade Shows — allow it in the phone’s settings, then try again.' : 'The microphone couldn’t start.', 8000); return; }
+      const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'].find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+      try { REC.mr = new MediaRecorder(REC.stream, type ? { mimeType: type, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 }); }
+      catch (e) { REC.mr = new MediaRecorder(REC.stream); }
+      REC.type = REC.mr.mimeType || type; REC.chunks = []; REC.started = Date.now(); REC.el = el;
+      REC.mr.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); };
+      /* The phone took the microphone away (a call, the app left): what was recorded is kept. */
+      REC.stream.getAudioTracks().forEach(t => t.addEventListener('ended', () => { if (REC.mr && REC.el === el) { REC.why = 'The recording stopped when the phone took the microphone — what was recorded is kept.'; stop(); } }));
+      REC.mr.start(4000);
+      try { REC.lock = navigator.wakeLock ? await navigator.wakeLock.request('screen') : null; } catch (e) { REC.lock = null; }
+      REC.tick = setInterval(() => { if (!document.body.contains(el)) { stop(); return; } if ((Date.now() - REC.started) / 1000 >= REC_MAX) { REC.why = 'Stopped at twenty minutes.'; stop(); return; } const b = box && box.querySelector('.rt'); if (b) b.textContent = 'Recording ' + mmss((Date.now() - REC.started) / 1000); }, 1000);
+      show();
+    }
+    async function stop() {
+      if (!REC.mr || REC.el !== el) return got;
+      const mr = REC.mr, secs = Math.round((Date.now() - REC.started) / 1000);
+      await new Promise(res => { mr.onstop = res; try { mr.stop(); } catch (e) { res(); } });
+      clearInterval(REC.tick);
+      (REC.stream ? REC.stream.getTracks() : []).forEach(t => t.stop());
+      try { if (REC.lock) await REC.lock.release(); } catch (e) { }
+      const blob = new Blob(REC.chunks, { type: (REC.type || 'audio/webm').split(';')[0] });
+      Object.assign(REC, { mr: null, stream: null, chunks: [], lock: null, el: null });
+      got = blob.size > 2000 ? { blob, secs, url: URL.createObjectURL(blob) } : null;
+      if (!got) REC.why = 'Nothing was recorded — try again.';
+      show();
+      if (got && onDone) await onDone(got);
+      return got;
+    }
+    async function drop() { if (REC.mr && REC.el === el) await stop(); if (got) URL.revokeObjectURL(got.url); got = null; }
+    show();
+    return { has: () => !!got || !!(REC.mr && REC.el === el), take: async () => { if (REC.mr && REC.el === el) await stop(); return got; }, drop };
+  }
+  /* Kept on this phone (his call, 28 Nov 2026 — never in Drive), then queued for Gemini to write it up. The queue reads the
+     recording from the phone's store when it sends, so it is never held twice; Write it up again simply queues it once more. */
+  const recExt = type => /mp4|m4a|aac/.test(type) ? 'm4a' : /ogg/.test(type) ? 'ogg' : /mpeg|mp3/.test(type) ? 'mp3' : 'webm';
+  const recName = (m, r) => ([m.company, m.name].filter(Boolean).join(' – ') || 'Meeting') + ' – ' + UI.nice(m.met || today()) + '.' + recExt(r.type);
+  async function keepRecording(m, got) {
+    const key = uid();
+    await API.recs.put({ key, metId: m.id, type: got.blob.type || REC.type || 'audio/mp4', buf: await got.blob.arrayBuffer(), secs: got.secs, at: Date.now() });
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { }      // ask the phone never to clear them
+    if (S.reading) await API.queue({ a: 'met.audio', body: { id: m.id, key: uid(), recKey: key }, after: 'photo' });
+  }
+  /* On someone's page: what Gemini made of the meeting, everything said — and, on the phone that has it, the recording. */
+  function meetingBlock() { return '<div class="meet"></div>'; }
+  async function wireMeeting(el, m) {
+    const box = el.querySelector('.meet');
+    if (!box) return;
+    const rec = (await API.recs.forMet(m.id))[0], pend = (await API.pending()).some(([k, o]) => o.a === 'met.audio' && o.body.id === m.id);
+    if (!document.body.contains(box)) return;
+    const secs = m.audioSecs || (rec && rec.secs) || 0;
+    if (!m.talk && !m.heard && !rec && !secs) {
+      box.innerHTML = recBox();
+      wireRec(el, async got => { await keepRecording(m, got); UI.toast(S.reading ? 'Recorded and kept on this phone. Gemini writes it up behind — carry on.' : 'Recorded and kept on this phone.'); paint(); wireMeeting(el, m); });
+      return;
+    }
+    const lines = String(m.talk || '').split('\n').filter(Boolean), sum = lines[0] || '', pts = lines.slice(1);
+    const whose = /^phone:/.test(m.audio || '') ? nameOf(m.audio.slice(6)) : '';
+    let url = '', file = null;
+    if (rec) { const blob = new Blob([rec.buf], { type: rec.type }); url = URL.createObjectURL(blob); try { file = new File([blob], recName(m, rec), { type: rec.type }); } catch (e) { file = null; } }
+    box.innerHTML = '<div class="readhead"><span>' + I('mic', 'sm') + ' The meeting' + (secs ? ' · ' + mmss(secs) : '') + '</span></div>' +
+      (m.talk ? '<div class="talk">' + (sum ? '<p><b>' + esc(sum) + '</b></p>' : '') + (pts.length ? '<ul>' + pts.map(p => '<li>' + esc(p.replace(/^•\s*/, '')) + '</li>').join('') + '</ul>' : '') + '</div>' : '') +
+      (m.heard ? '<details class="heard"><summary>Everything said</summary><div class="said">' + esc(m.heard) + '</div></details>' : '') +
+      (rec ? '<div class="recbox got mine"><audio controls preload="metadata" src="' + url + '"></audio>' +
+          '<button type="button" class="btn sm" data-saverec>' + I('out', 'sm') + 'Save to phone</button>' +
+          (S.reading && !pend ? '<button type="button" class="btn sm" data-rewrite>' + I('spark', 'sm') + (m.talk ? 'Write it up again' : 'Write it up') + '</button>' : '') +
+          '<button type="button" class="btn sm dngr" data-recdel>' + I('trash', 'sm') + 'Remove</button>' +
+          '<span class="rechint">' + (pend ? I('refresh', 'sm') + ' Gemini is writing it up — it comes in on its own. ' : !m.talk && S.reading ? 'Not written up yet. ' : '') +
+          'Kept on this phone only. Save to phone puts it in Files (or send it on) as “' + esc(recName(m, rec)) + '”.</span></div>'
+        : '<p class="readhint">' + I('mic', 'sm') + ' The recording is kept on ' + (whose && whose !== nameOf(S.me.id) ? esc(whose) + '’s phone' : 'the phone that recorded it') + '.</p>');
+    const sv = box.querySelector('[data-saverec]');
+    /* Straight to the share sheet (on an iPhone: Save to Files, AirDrop, Mail…) — nothing awaited first, or iOS refuses it. */
+    if (sv) sv.onclick = () => {
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: file.name }).catch(e => { if (e && e.name !== 'AbortError') UI.toast('Couldn’t share it: ' + e.message, 6000); }); return; }
+      const a = document.createElement('a'); a.href = url; a.download = file ? file.name : recName(m, rec); document.body.appendChild(a); a.click(); a.remove();
+    };
+    const rw = box.querySelector('[data-rewrite]');
+    if (rw) rw.onclick = async () => {
+      await API.queue({ a: 'met.audio', body: { id: m.id, key: uid(), recKey: rec.key }, after: 'photo' });
+      UI.toast('Gemini is writing it up — carry on, it comes in on its own.');
+      wireMeeting(el, m);
+    };
+    const rd = box.querySelector('[data-recdel]');
+    if (rd) rd.onclick = async () => {
+      if (!(await UI.confirm('Remove the recording from this phone?', m.talk ? 'The write-up and everything said stay. The recording itself can’t be got back — use Save to phone first if you want to keep it.' : 'It hasn’t been written up, and it can’t be got back — use Save to phone first if you want to keep it.', 'Remove', true))) return;
+      await API.recs.del(rec.key); URL.revokeObjectURL(url);
+      wireMeeting(el, m);
+    };
+  }
+
   /* A selfie or their card added later (Bernard: the company and a selfie at the stand, the rest afterwards).
      It goes at once, on its own, even while the first save is still sending — no Save needed. */
   function addShots(m) {

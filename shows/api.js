@@ -64,9 +64,10 @@ window.API = (function () {
   let dbp = null;
   function db() {
     if (!dbp) dbp = new Promise((ok, no) => {
-      const r = indexedDB.open('jor-shows', 1);
-      r.onupgradeneeded = () => { ['data', 'outbox', 'thumbs'].forEach(n => r.result.createObjectStore(n)); };
-      r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+      /* 2 (28 Nov 2026): recs — the meetings recorded on this phone, kept here and nowhere else. */
+      const r = indexedDB.open('jor-shows', 2);
+      r.onupgradeneeded = () => { ['data', 'outbox', 'thumbs', 'recs'].forEach(n => { if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); }); };
+      r.onsuccess = () => { r.result.onversionchange = () => r.result.close(); ok(r.result); }; r.onerror = () => no(r.error);
     });
     return dbp;
   }
@@ -122,7 +123,18 @@ window.API = (function () {
   }
 
   /* ── The outbox: saved here first, sent in order ── */
-  const OUT = { busy: false, n: 0, why: '', at: 0 };
+  const OUT = { busy: false, rec: false, n: 0, why: '', at: 0 };
+  const isRec = it => it.a === 'met.audio';
+  /* A recording to send: its bytes as text, a piece at a time (a long one would overflow in one go). */
+  function b64(buf) { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); }
+  /* The meetings recorded on this phone: { key, metId, name, type, buf, secs, at }. */
+  const recs = {
+    put: r => put('recs', r.key, r),
+    get: k => get('recs', k),
+    del: k => del('recs', k),
+    forMet: async id => (await all('recs').catch(() => [])).filter(r => r.metId === id).sort((a, b) => b.at - a.at),
+    all: () => all('recs').catch(() => [])
+  };
   async function queue(item) {
     item.at = Date.now();
     const id = String(item.at) + '-' + Math.random().toString(36).slice(2, 8);
@@ -131,15 +143,18 @@ window.API = (function () {
     changed('outbox');
     flush();
   }
-  async function pending() { const ks = await keys('outbox'); ks.sort(); const items = []; for (const k of ks) items.push([k, await get('outbox', k)]); return items; }
-  async function flush() {
+  async function pending() { const ks = await keys('outbox'); ks.sort(); const items = []; for (const k of ks) { const it = await get('outbox', k); if (it) items.push([k, it]); } return items; }      // the other lane may have sent one meanwhile
+  async function flush(again) {
+    /* "Send now": a recording that was refused is tried once more. */
+    if (again) for (const [k, o] of await pending().catch(() => [])) if (o.failed) { delete o.failed; await put('outbox', k, o); }
+    flushRec();
     if (OUT.busy) return;
     OUT.busy = true; changed('outbox');
     let sent = 0, problem = '';
     try {
       /* Everything waiting, oldest first — including anything saved while this was sending. */
       for (let guard = 0; guard < 200; guard++) {
-        const first = (await pending())[0];
+        const first = (await pending()).find(([k, o]) => !isRec(o));
         if (!first) { OUT.why = ''; break; }
         const [k, it] = first;
         try {
@@ -159,6 +174,35 @@ window.API = (function () {
     OUT.n = (await keys('outbox').catch(() => [])).length;
     if (problem) { changed({ problem }); if (S) S.rev = 0; }          // refused: the whole list again, so the phone shows what is really there
     if (sent || problem) { await sync().catch(() => { }); }
+    changed('outbox');
+    flushRec();
+  }
+  /* Recordings: their own lane, one at a time, so a ten-minute meeting never holds up the next person saved.
+     One waits until the person it belongs to has reached Trade Shows. Refused, it is kept (never thrown away) and said. */
+  async function flushRec() {
+    if (OUT.rec) return;
+    OUT.rec = true; changed('outbox');
+    let sent = 0;
+    try {
+      for (let guard = 0; guard < 50; guard++) {
+        const first = (await pending()).find(([k, o]) => isRec(o) && !o.failed && o.body.id && !/^tmp/.test(o.body.id));
+        if (!first) break;
+        const [k, it] = first;
+        try {
+          const rec = await get('recs', it.body.recKey);
+          if (!rec) { await del('outbox', k); continue; }              // removed from the phone before it went: nothing to write up
+          const r = await call(it.a, { id: it.body.id, key: it.body.key, audio: { data: b64(rec.buf), secs: rec.secs } }, { wait: 300000 });
+          await del('outbox', k); sent++;
+          if (r.heard && r.heard !== 'yes') changed({ problem: 'Gemini couldn’t write up the meeting with ' + (r.met.company || r.met.name || 'them') + ' just now (' + (r.heard === 'no key' ? 'it isn’t switched on' : r.heard) + '). The recording is safe on this phone — open them and tap Write it up.' });
+          if (it.after) await AFTER[it.after](it, r);
+        } catch (e) {
+          if (e.offline || e.signin) { OUT.why = e.message; OUT.at = Date.now(); break; }
+          it.failed = e.message; await put('outbox', k, it); changed({ problem: 'A recording couldn’t be sent: ' + e.message + ' It is kept on this phone — see what’s waiting.' });
+        }
+      }
+    } catch (e) { /* no database */ } finally { OUT.rec = false; }
+    OUT.n = (await keys('outbox').catch(() => [])).length;
+    if (sent) await sync().catch(() => { });
     changed('outbox');
   }
   /* What to do with the answer, by kind. */
@@ -181,7 +225,10 @@ window.API = (function () {
       if (had && had._photo && !r.met._photo) r.met._photo = had._photo;
       S.met.push(r.met);
       /* A photo added while this was still sending waited under the phone's own id: now it has the real one. */
-      if (it.local && it.local !== r.met.id) for (const [k, o] of await pending()) if (o.body && o.body.id === it.local) { o.body.id = r.met.id; await put('outbox', k, o); }
+      if (it.local && it.local !== r.met.id) {
+        for (const [k, o] of await pending()) if (o.body && o.body.id === it.local) { o.body.id = r.met.id; await put('outbox', k, o); }
+        for (const x of await recs.all()) if (x.metId === it.local) { x.metId = r.met.id; await recs.put(x); }
+      }
       await keep();
     },
     /* A photo added later: only the photo changed, so a save of the same person waiting behind it moves to the new rev. */
@@ -201,5 +248,5 @@ window.API = (function () {
   setInterval(() => { if (navigator.onLine !== false) flush(); }, 30000);
 
   const removeWaiting = async k => { await del('outbox', k); OUT.n = (await keys('outbox')).length; changed('outbox'); };
-  return { call, key, forget, team, setKey, pending, removeWaiting, load, sync, keep, queue, flush, onChange, changed, OUT, get S() { return S; }, set S(v) { S = v; }, thumbs: { get: k => get('thumbs', k), put: (k, v) => put('thumbs', k, v) }, fresh: () => API_FRESH };
+  return { call, key, forget, team, setKey, pending, removeWaiting, recs, load, sync, keep, queue, flush, onChange, changed, OUT, get S() { return S; }, set S(v) { S = v; }, thumbs: { get: k => get('thumbs', k), put: (k, v) => put('thumbs', k, v) }, fresh: () => API_FRESH };
 })();
