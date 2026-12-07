@@ -4414,7 +4414,7 @@ jobSigKept=jobSig();                       /* the job as it was left: opening th
 if(doc.meta._tripId) jobState={ where:"here", at:0 };
 save();
 loadLibrary();
-if(window.JORIS_STUDIO) window.JORIS_STUDIO.hook({ doc:()=>doc, trips:()=>myTrips, toast:toast, flushJob:flushJob, withTripDoc:withTripDoc, useTrip:useTrip, openNew:openNew, film:v=>{ FILM=v; } });
+if(window.JORIS_STUDIO) window.JORIS_STUDIO.hook({ doc:()=>doc, trips:()=>myTrips, toast:toast, flushJob:flushJob, withTripDoc:withTripDoc, useTrip:useTrip, openNew:openNew, film:v=>{ FILM=v; }, status:()=>Backend.status, message:()=>Backend.message });
 Backend.start();
 
 })();

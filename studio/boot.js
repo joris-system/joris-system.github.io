@@ -25,6 +25,10 @@
   try { me = await JOR.me(); } catch (e) { return; }           /* not signed in: JOR.me has sent them to the sign-in page */
   if (!me.perms['studio.use']) { stop('<h1>The Studio</h1><p>Your login does not include the Studio. An admin can change that in People &amp; settings.</p>'); return; }
 
+  /* Opened from a file: the file is asked for at once, alongside the library, so its details are there as the Studio opens. */
+  const REF = new URLSearchParams(location.hash.slice(1)).get('ref') || '';
+  const fileP = REF ? JOR.call('studio.file', { ref: REF }, { silent: true }).then(r => ({ r: r }), e => ({ e: e })) : null;
+
   /* ── the library packs, kept in this browser between visits ── */
   const idb = () => new Promise((ok, no) => { const r = indexedDB.open('joris-studio-library', 1); r.onupgradeneeded = () => r.result.createObjectStore('packs', { keyPath: 'name' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
   const kept = async name => { try { const db = await idb(); return await new Promise(ok => { const q = db.transaction('packs').objectStore('packs').get(name); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } };
@@ -58,15 +62,16 @@
   } catch (e) { stop('<h1>The Studio</h1><p>The library did not arrive: ' + esc(e.message) + '</p><p>Try again in a moment.</p>'); return; }
 
   /* ── what the Studio's own code talks to ── */
-  const hash = new URLSearchParams(location.hash.slice(1));
+  let syncedOk;
+  const syncedP = new Promise(ok => { syncedOk = ok; });
   const S = window.JORIS_STUDIO = {
-    me: me, ref: hash.get('ref') || '', file: null, jobs: [], startRef: '', inside: null,
+    me: me, ref: REF, file: null, jobs: [], startRef: '', inside: null,
     rpc: async (action, payload) => (await JOR.call('studio.rpc', { action: action, payload: payload || {} })).data,
     pack: pack,
     /* app.js hands over the few things of its own this file needs */
     hook(x) { S.inside = x; },
     /* the shared library has been brought in: the jobs are known now */
-    synced() { if (!S._once) { S._once = true; fromFile().catch(e => S.inside && S.inside.toast(e.message)); } }
+    synced() { syncedOk(); }
   };
 
   await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'app.js?v=' + (document.documentElement.dataset.app || ''); s.onload = ok; s.onerror = () => no(new Error('app')); document.body.appendChild(s); })
@@ -85,45 +90,105 @@
   if (have.film) pack('film').then(f => { if (f && f.JOR_FILM && S.inside.film) S.inside.film(f.JOR_FILM); }).catch(() => { });
 
   /* ── opened from a file ── */
-  function chip() {
+  function strip() {
     let c = document.getElementById('jfile');
     if (!c) { c = document.createElement('div'); c.id = 'jfile'; document.querySelector('.topbar').insertAdjacentElement('afterend', c); }
-    const f = S.file, n = S.jobs.length;
+    return c;
+  }
+  function chip(note) {
+    const c = strip(), f = S.file, n = S.jobs.length;
     c.innerHTML = '<span>File <a href="' + esc(JOR.ROOT + 'register/#ref=' + encodeURIComponent(f.ref)) + '"><b>' + esc(f.refName) + '</b> ' + esc(f.agent) + '</a>' +
-      (f.arrival ? ' · arriving ' + esc(f.arrival.split('-').reverse().join('/')) : '') + (f.pax !== '' ? ' · ' + esc(f.pax) + ' pax' : '') + '</span>' +
+      (f.arrival ? ' · arriving ' + esc(f.arrival.split('-').reverse().join('/')) : '') + (f.pax !== '' ? ' · ' + esc(f.pax) + ' pax' : '') + (note ? ' · <i id="jnote">' + esc(note) + '</i>' : '') + '</span>' +
       '<span class="jsp"></span>' + (n ? '<label>' + (n === 1 ? 'Its proposal' : 'Its ' + n + ' proposals') + ' <select id="jpick">' + S.jobs.map(j => '<option value="' + esc(j.id) + '">' + esc(j.name) + (j.byName ? ' — ' + esc(j.byName.split(' ')[0]) : '') + '</option>').join('') + '</select></label>' : '') +
       '<button id="jnew" type="button">' + (n ? 'Another proposal for this file' : 'Start its proposal') + '</button>';
     const pick = document.getElementById('jpick');
     if (pick) { const cur = S.inside.doc().meta._tripId; if (S.jobs.some(j => j.id === cur)) pick.value = cur; pick.onchange = () => openJob(pick.value); }
     document.getElementById('jnew').onclick = startNew;
   }
+  /* The jobs come with the shared library, which is asked for as the Studio opens. On a slow day that
+     takes a while, and it can fail: say which, never leave the screen as if nothing was asked. */
+  async function jobsReady() {
+    for (;;) {
+      const st = S.inside.status ? S.inside.status() : 'on';
+      if (st === 'on') return true;
+      if (st !== 'syncing') return false;
+      await Promise.race([syncedP, new Promise(r => setTimeout(r, 500))]);
+    }
+  }
   async function openJob(id) {
+    if (!(await jobsReady())) { S.inside.toast('The shared library did not answer' + (S.inside.message && S.inside.message() ? ': ' + S.inside.message() : '') + '. Press Library › Sync now, then choose the proposal again.'); return false; }
     let t = null;
     /* the list is read from this computer a moment after the library arrives */
     for (let i = 0; i < 20 && !t; i++) { t = S.inside.trips().find(x => x.id === id); if (!t) await new Promise(r => setTimeout(r, 200)); }
-    if (!t) { S.inside.toast('That proposal is not on this computer yet. Press Library › Sync now.'); return; }
-    if (S.inside.doc().meta._tripId === id) return;
+    if (!t) { S.inside.toast('That proposal is not on this computer yet. Press Library › Sync now.'); return false; }
+    if (S.inside.doc().meta._tripId === id) return true;
     await S.inside.flushJob();
     await S.inside.withTripDoc(t, S.inside.useTrip);
+    return true;
   }
+  const setIn = (id, v) => { const e = document.getElementById(id); if (e && v !== '' && v !== undefined && v !== null) e.value = v; };
+  function fill(f) { setIn('nwClient', f.agent); setIn('nwRef', f.ref); setIn('nwGroup', f.pax === '' ? '' : String(f.pax)); setIn('nwDate', f.arrival); }
   function startNew() {
     const f = S.file;
     S.startRef = f.ref;
     S.inside.openNew();
-    const set = (id, v) => { const e = document.getElementById(id); if (e && v !== '' && v !== undefined && v !== null) e.value = v; };
-    set('nwClient', f.agent); set('nwRef', f.refName); set('nwGroup', f.pax === '' ? '' : String(f.pax)); set('nwDate', f.arrival);
+    fill(f);
+    refNote();
   }
   async function fromFile() {
-    if (!S.ref) return;
-    const r = await JOR.call('studio.file', { ref: S.ref });
-    S.file = r.file; S.jobs = r.jobs || [];
-    chip();
+    strip().innerHTML = '<span>Bringing in file <b>' + esc(REF.replace('/', ' ')) + '</b>…</span>';
+    const got = await fileP;
+    if (got.e) { strip().innerHTML = '<span>File <b>' + esc(REF.replace('/', ' ')) + '</b> was not brought in: ' + esc(got.e.message) + '</span>'; return; }
+    S.file = got.r.file; S.jobs = got.r.jobs || [];
     const cur = S.inside.doc().meta;
-    if (cur._ref === S.file.ref && cur._tripId) return;                 /* this file's proposal is already on the screen */
-    if (S.jobs.length) await openJob(S.jobs[0].id);
-    else startNew();
-    chip();
+    if (cur._ref === S.file.ref && cur._tripId) { chip(); return; }      /* this file's proposal is already on the screen */
+    if (!S.jobs.length) { chip(); startNew(); return; }
+    chip('opening its proposal…');
+    const ok = await openJob(S.jobs[0].id);
+    chip(ok ? '' : 'its proposal did not open');
   }
   /* a job kept for a file shows on the file from then on */
   S.kept = () => { if (S.file && S.inside.doc().meta._ref === S.file.ref) JOR.call('studio.file', { ref: S.file.ref }, { quiet: true }).then(r => { S.jobs = r.jobs || []; chip(); }).catch(() => { }); };
+
+  /* ── a new job, with the file's reference typed in ──
+     "Our reference" in the Studio's own new-job box: a reference JORIS knows brings the client, the
+     first day and the group size with it, and the proposal is kept on that file. */
+  const refIn = document.getElementById('nwRef'), box = document.getElementById('mNew');
+  let note = null, asked = 0;
+  const parseRef = v => { const m = String(v || '').match(/^\s*(\d{2})\s*[\/\-. ]?\s*(\d{3,5})\s*$/); return m ? m[1] + '/' + (+m[2]) : ''; };
+  function refNote(html, bad) {
+    if (!note) return;
+    if (html === undefined) {
+      const f = S.file;
+      html = S.startRef && f && f.ref === S.startRef ? 'File <b>' + esc(f.refName) + '</b> ' + esc(f.agent) + '. This proposal will be kept on that file.'
+        : 'Type a file’s reference and its client, first day and group size fill in.';
+    }
+    note.innerHTML = html; note.style.color = bad ? '#A8410B' : '#4A5F58';
+  }
+  async function lookUp() {
+    const ref = parseRef(refIn.value), n = ++asked;
+    if (!ref) { if (S.startRef) { S.startRef = ''; } refNote(refIn.value.trim() ? 'Not a JORIS file reference, so this proposal will not be kept on a file.' : undefined); return; }
+    if (S.startRef === ref && S.file && S.file.ref === ref) { refNote(); return; }
+    refNote('Looking for file ' + esc(ref.replace('/', ' ')) + '…');
+    let r;
+    try { r = await JOR.call('studio.file', { ref: ref }); }
+    catch (e) { if (n !== asked) return; S.startRef = ''; refNote(esc(/^No file/.test(e.message) ? 'There is no file ' + ref.replace('/', ' ') + ' in JORIS, so this proposal will not be kept on a file.' : e.message), true); return; }
+    if (n !== asked || !box.classList.contains('on')) return;
+    S.file = r.file; S.jobs = r.jobs || []; S.startRef = r.file.ref;
+    fill(r.file); chip();
+    refNote(S.jobs.length ? 'File <b>' + esc(r.file.refName) + '</b> ' + esc(r.file.agent) + ' already has ' + (S.jobs.length === 1 ? 'a proposal' : S.jobs.length + ' proposals') +
+      '. <a href="#" id="jopen">Open it</a>, or carry on for another.' : undefined);
+    const o = document.getElementById('jopen');
+    if (o) o.onclick = async e => { e.preventDefault(); S.startRef = ''; box.classList.remove('on'); chip('opening its proposal…'); const ok = await openJob(S.jobs[0].id); chip(ok ? '' : 'its proposal did not open'); };
+  }
+  if (refIn && box) {
+    note = document.createElement('small'); note.id = 'jrefnote'; note.style.cssText = 'display:block;margin-top:4px;font-size:12px;line-height:1.35';
+    refIn.insertAdjacentElement('afterend', note);
+    refIn.addEventListener('change', lookUp);
+    refIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lookUp(); } });
+    new MutationObserver(() => { if (box.classList.contains('on')) { asked++; refNote(); } }).observe(box, { attributes: true, attributeFilter: ['class'] });
+    refNote();
+  }
+
+  if (fileP) fromFile().catch(e => S.inside.toast(e.message));
 })();
