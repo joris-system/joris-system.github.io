@@ -42,7 +42,9 @@
   .contact .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
   .contact .row .btn{flex:1 1 140px}
   .contact textarea{min-height:84px;resize:vertical;margin-top:10px}
-  .notes{white-space:pre-wrap;padding:12px 14px;margin-top:10px;font-size:14px;color:var(--ink-2)}
+  .notes{white-space:pre-wrap;overflow-wrap:anywhere;padding:12px 14px;margin-top:10px;font-size:14px;color:var(--ink-2)}
+  .notes.folded{max-height:15.5em;overflow:hidden;position:relative}
+  .notes.folded::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3.2em;background:linear-gradient(rgba(255,255,255,0),#fff)}
   .foot{text-align:center;margin:26px 0 0}
   .foot button{background:none;border:0;color:var(--ink-3);text-decoration:underline;cursor:pointer;font-size:13px}
   .install{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-top:10px;background:var(--gold-pale);border-color:#e6d7aa;font-size:14px}

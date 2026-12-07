@@ -339,8 +339,10 @@ window.UI = (function () {
   /* Every part of JORIS, and who may open it. */
   const PARTS = [
     { href: '', icon: 'home', t: 'My things to do', s: 'Everything waiting on you', perm: null },
+    { href: 'ttd/', icon: 'flag', t: 'The TTD sheet', s: 'Your things to do as a TTD: priority, today, comments', perm: null },
     { href: 'register/', icon: 'list', t: 'RFP register', s: 'New RFPs, reference numbers, the board, follow-ups', perm: 'register.view' },
     { href: 'reservations/', icon: 'bed', t: 'Reservations', s: 'Requests, the pink sheet, options and cancellations', perm: 'res.view' },
+    { href: 'studio/', icon: 'map', t: 'Studio', s: 'Itineraries and proposals: the PDF and the client’s website', perm: 'studio.use' },
     { href: 'costing/', icon: 'calc', t: 'Costing', s: 'One standard costing, fed by the pink sheet and the rates', perm: 'costing.view' },
     { href: 'money/', icon: 'euro', t: 'Money', s: 'Deposits, final payments, suppliers’ bills', perm: 'money.view' },
     { href: 'rates/', icon: 'tag', t: 'Suppliers & rates', s: 'Hotels, visits, coaches — their terms and rates by year', perm: 'rates.view' },

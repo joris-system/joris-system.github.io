@@ -1,0 +1,1002 @@
+<!doctype html>
+<html lang="en-IE" data-app="3bccfc01">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://router.project-osrm.org; object-src 'none'; base-uri 'none'; form-action 'none'; media-src 'self' data: blob:">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#00A66E">
+<title>Studio — JORIS</title>
+<link rel="icon" href="../core/icon-192.png">
+<script src="../core/door.js?v=4759b0df"></script>
+<style>
+/* ══════════════════════════════════════════════════════════════════════
+   1. TOKENS
+   ══════════════════════════════════════════════════════════════════════ */
+:root{
+  /* the house green, taken straight from JOR A4 Day Template.docx (fill 00A66E) */
+  --jor:#00A66E; --jor-dk:#00A66E; --jor-dkr:#00A66E; --jor-br:#00A66E;
+  --jor-dp:#00A66E;   /* one green throughout — JOR's own, from the template */
+  --on-jor:#FFC81E;   /* the amber JOR use on green, for labels sitting on it */
+  --gold:#B08D2E; --gold-lt:#D9C27E; --gold-pale:#F3EBD6;
+  --mist:#CDE7DC; --mist-2:#E8F3EE; --mist-3:#F5FAF8;
+  --ink:#13251E; --ink-2:#41564D; --ink-3:#72877D; --slate:#5F6E70;
+  --line:#DBE7E1; --line-2:#EDF4F1; --paper:#fff; --bg:#ECF1EF;
+  --err:#B3261E; --warn:#9A6209;
+  --r:10px; --shadow:0 1px 2px rgba(9,40,30,.05),0 10px 28px rgba(9,40,30,.08);
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:Cambria,"Georgia","Times New Roman",serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--jor-dp)}
+
+/* ══════════════════════════════════════════════════════════════════════
+   2. APP CHROME
+   ══════════════════════════════════════════════════════════════════════ */
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{display:flex;align-items:center;gap:10px;padding:0 14px;height:58px;flex:0 0 58px;
+  background:var(--jor);color:#fff;z-index:30;
+  box-shadow:0 1px 0 rgba(255,255,255,.06) inset}
+.brandmark{display:flex;align-items:center;gap:11px;white-space:nowrap}
+.brandmark img{height:30px;width:auto;display:block}
+.brandmark .bt{font-family:var(--serif);font-size:15.5px;letter-spacing:.02em;opacity:.92;
+  padding-left:11px;border-left:1px solid rgba(217,194,126,.42)}
+.tabs{display:flex;gap:2px;margin-left:16px}
+.tab{border:0;background:transparent;color:rgba(255,255,255,.7);padding:8px 13px;border-radius:8px;
+  cursor:pointer;font-size:13.5px;font-weight:520;white-space:nowrap}
+.tab:hover{background:rgba(255,255,255,.09);color:#fff}
+.tab.on{background:rgba(255,255,255,.15);color:#fff;font-weight:600;box-shadow:0 1px 0 var(--gold-lt) inset}
+.tab i{font-style:normal;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;
+  background:rgba(255,255,255,.2);font-size:10.5px;font-weight:700;margin-right:6px;vertical-align:1px}
+.tab.done i{background:var(--gold-lt);color:#13251E}
+.tab.tool{opacity:.8}
+.tabsep{width:1px;background:rgba(255,255,255,.25);margin:7px 6px}
+.tbtn[hidden]{display:none}
+/* a laptop screen: everything in the bar stays in view */
+@media (max-width:1400px){ .tab{padding:8px 9px} .brandmark .bt{display:none} .tbtn{padding-left:11px;padding-right:11px} }
+@media (max-width:1180px){ .tab{padding:7px 7px;font-size:12.5px} .tab i{margin-right:4px} .tabsep{margin:7px 2px} }
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line)}
+.chk:last-child{border-bottom:0}
+.chk .ic{flex:0 0 22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:12px}
+.chk.ok .ic{background:#e3f5ec;color:var(--jor)}
+.chk.no .ic{background:#fdf1dc;color:#9a6a00}
+.chk.info .ic{background:var(--mist-3);color:var(--ink-3)}
+.chk .tx{flex:1}
+.chk .tx b{display:block;font-size:13px}
+.chk .tx span{font-size:12px;color:var(--ink-3)}
+.newgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.newgo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.newgo button{text-align:left;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;cursor:pointer}
+.newgo button:hover{border-color:var(--jor);box-shadow:0 6px 18px rgba(0,166,110,.12)}
+.newgo button b{display:block;font-size:13.5px;margin-bottom:3px}
+.newgo button span{font-size:12px;color:var(--ink-3);line-height:1.4}
+.newgo button.p{border-color:var(--jor);background:#f1faf6}
+.savestate{font-size:11.5px;color:rgba(255,255,255,.78);white-space:nowrap;margin-right:2px}
+.savestate b{color:#fff;font-weight:600}
+.jobcard{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin-bottom:7px;background:#fff}
+.jobcard:hover{border-color:var(--jor)}
+.jobcard .jl{flex:1;min-width:0}
+.jobcard .jl b{display:block;font-size:13.5px}
+.jobcard .jl i{display:block;font-style:normal;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.jobcard .where{font-size:10.5px;border-radius:999px;padding:2px 8px;background:var(--mist-3);color:var(--ink-3);white-space:nowrap}
+.jobcard .where.drive{background:#e3f5ec;color:var(--jor)}
+.jobcard.current{border-color:var(--jor);background:#f1faf6}
+.stepnav{display:flex;justify-content:space-between;gap:10px;margin:22px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
+.stepnav .btn{padding:10px 18px;font-size:14px}
+.stepnav .next{margin-left:auto}
+@media (max-width:760px){.newgrid,.newgo{grid-template-columns:1fr}}
+.langsw{display:flex;border:1px solid rgba(255,255,255,.45);border-radius:999px;overflow:hidden;margin-right:6px;flex:0 0 auto}
+.langsw button{border:0;background:transparent;color:rgba(255,255,255,.85);font:inherit;font-size:12px;font-weight:700;
+  letter-spacing:.07em;padding:6px 12px;cursor:pointer}
+.langsw button.on{background:#fff;color:var(--jor-dp)}
+.fsep{width:1px;align-self:stretch;background:var(--line);margin:0 6px}
+.fchip i{font-style:normal;opacity:.6;margin-left:2px}
+.tthumb{height:96px;border-radius:8px;background:#eef3f1 center/cover no-repeat;margin:0 0 9px}
+.pill.lang{background:var(--mist-2);color:var(--jor-dp);font-weight:700}
+.pill.ghost{background:transparent;border:1px solid var(--line);color:var(--ink-3)}
+.libcard.current{box-shadow:0 0 0 2px var(--jor) inset}
+.spacer{flex:1}
+.tbtn{border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.07);color:#fff;padding:7px 12px;
+  border-radius:8px;cursor:pointer;font-size:13px;font-weight:520;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tbtn:hover{background:rgba(255,255,255,.16)}
+.tbtn.primary{background:var(--gold);border-color:transparent;font-weight:640;color:#231B04}
+.tbtn.primary:hover{background:var(--gold-lt)}
+.tbtn.ghost{border-color:transparent;background:transparent;color:rgba(255,255,255,.8)}
+.tbtn.ghost:hover{background:rgba(255,255,255,.12);color:#fff}
+
+.work{flex:1;overflow-y:auto;overflow-x:hidden;display:none;padding:22px 24px 160px}
+.work.on{display:block}
+.wrap{max-width:980px;margin:0 auto}
+.sechead{display:flex;align-items:baseline;gap:12px;margin:0 0 4px;flex-wrap:wrap}
+.sechead h2{margin:0;font-size:20px;font-weight:640;letter-spacing:-.015em;font-family:var(--serif)}
+.hint{color:var(--ink-3);font-size:12.5px;margin:0 0 18px;max-width:80ch}
+
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:16px}
+.card-h{display:flex;align-items:center;gap:10px;padding:12px 15px;border-bottom:1px solid var(--line-2);flex-wrap:wrap}
+.card-h h3{margin:0;font-size:14px;font-weight:640}
+.card-h .note{color:var(--ink-3);font-size:12px}
+.card-b{padding:15px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}.g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:860px){.g2,.g3,.g4{grid-template-columns:1fr}}
+label.f>span{display:block;font-size:11px;font-weight:650;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px}
+.in{width:100%;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:#fff;outline:none;font-size:13.5px}
+.in:focus{border-color:var(--jor);box-shadow:0 0 0 3px rgba(0,166,110,.13)}
+textarea.in{resize:vertical;min-height:92px;line-height:1.6}
+.btn{border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;
+  font-size:13px;font-weight:540;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:var(--mist-3);border-color:var(--jor)}
+.btn.p{background:var(--jor);color:#fff;border-color:transparent;font-weight:620}
+.btn.p:hover{background:#00875A}
+.btn.g{background:var(--gold);color:#231B04;border-color:transparent;font-weight:620}
+.btn.g:hover{background:var(--gold-lt)}
+.btn.sm{padding:4px 9px;font-size:12px;border-radius:7px}
+.btn.icn{padding:4px 8px;font-size:13px;line-height:1;border-radius:7px}
+.btn.dngr:hover{background:#FDEDEC;border-color:var(--err);color:var(--err)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rowend{margin-left:auto}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--mist-2);color:var(--jor-dp);
+  border:1px solid var(--mist);border-radius:999px;padding:3px 10px;font-size:11.5px;font-weight:600}
+.pill.gold{background:var(--gold-pale);border-color:#E7D9AE;color:#7A6018}
+.mini{font-size:11.5px;color:var(--ink-3)}
+hr.sep{border:0;border-top:1px solid var(--line-2);margin:14px 0}
+
+/* ── Day / item editor ─────────────────────────────────────────────── */
+.day{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+.day-h{display:flex;align-items:center;gap:11px;padding:11px 13px;cursor:pointer;
+  background:linear-gradient(180deg,#fff,var(--mist-3))}
+.day-h:hover{background:var(--mist-2)}
+.dnum{flex:0 0 auto;width:38px;height:38px;border-radius:9px;background:var(--jor);color:var(--on-jor);
+  display:grid;place-items:center;font-family:var(--serif);font-size:17px;font-weight:700}
+.day-h .dt{flex:1;min-width:0}
+.day-h .dt b{display:block;font-size:14.5px;font-weight:640;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-h .daydate{font-weight:600;font-size:11.5px;color:var(--jor-dp);background:var(--mist-2);
+  border:1px solid var(--mist);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:1px}
+.day-h .dt span{display:block;font-size:12px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-b{padding:0 13px 13px;display:none}
+.day.open .day-b{display:block}
+.day.open .day-h{border-bottom:1px solid var(--line-2)}
+.chev{transition:transform .15s;color:var(--ink-3)}
+.day.open .chev{transform:rotate(90deg)}
+
+.item{border:1px solid var(--line);border-left:3px solid var(--mist);border-radius:10px;padding:12px;margin-top:11px;background:#fff}
+.item.feat{border-left-color:var(--gold)}
+.item.opt{border-left-color:var(--slate);background:var(--mist-3)}
+.dayins{display:flex;justify-content:center;margin:-6px 0 10px;opacity:.35;transition:opacity .15s}
+.dayins:hover{opacity:1}
+.movelist{display:grid;gap:8px}
+.movecard{display:flex;align-items:baseline;gap:12px;text-align:left;width:100%;
+  border:1px solid var(--line);border-radius:9px;padding:11px 13px;background:#fff;cursor:pointer;font:inherit}
+.movecard:hover{border-color:var(--jor);background:var(--mist-3)}
+.movecard b{flex:0 0 auto;color:var(--jor-dp);font-size:13px}
+.movecard span{flex:1;font-size:13.5px;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.movecard i{font-style:normal;font-size:11.5px;color:var(--ink-3);flex:0 0 auto}
+.xtras-ed{margin-top:12px;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--mist-3)}
+.xhead{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.xhead b{font-size:13px}
+#shareCard [hidden]{display:none!important}
+.pill.on{background:var(--jor);color:#fff}
+#gate{position:fixed;inset:0;z-index:95;display:grid;place-items:center;padding:24px;
+  background:linear-gradient(140deg,var(--jor),#008a5a 60%,#006b46)}
+#gate[hidden]{display:none}
+.gatebox{background:#fff;border-radius:16px;max-width:470px;width:100%;padding:28px 26px;box-shadow:0 30px 80px rgba(0,0,0,.28)}
+.gatebox img{height:52px;width:52px;border-radius:12px;display:block;margin-bottom:14px}
+.gatebox h2{font-family:var(--serif);margin:0 0 8px;font-size:21px;color:var(--ink)}
+.gatebox p{color:var(--ink-2);font-size:13.5px;line-height:1.55;margin:0 0 12px}
+.gatebox code{background:var(--mist-2);padding:1px 5px;border-radius:4px}
+#gateIn{font-family:ui-monospace,Consolas,monospace;letter-spacing:.14em;font-size:18px;text-align:center}
+#gateErr{color:var(--err);min-height:1.3em;margin:8px 0 10px}
+.gaterow{display:flex;gap:8px;flex-wrap:wrap}
+.gatenote{margin:14px 0 0!important;color:var(--ink-3)!important;font-size:12px!important}
+.teamrow{display:flex;gap:10px;align-items:center;margin-top:8px}
+.teamph{flex:0 0 64px;height:64px;border-radius:50%;border:1px dashed var(--line);background:#fff center/cover no-repeat;
+  font:inherit;font-size:11px;color:var(--ink-3);cursor:pointer}
+.movecard i.teamthumb{width:40px;height:40px;border-radius:50%;background:var(--mist-2) center/cover no-repeat}
+.item-h{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.item-h .ih{flex:1;font-weight:620;font-size:13.5px}
+.photostrip{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ph{position:relative;width:112px;height:78px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--mist-3)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .phx{position:absolute;top:3px;right:3px;background:rgba(6,30,22,.72);color:#fff;border:0;border-radius:6px;
+  width:19px;height:19px;font-size:12px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.ph .phmv{position:absolute;bottom:3px;left:3px;display:flex;gap:3px}
+.ph .phmv button{background:rgba(6,30,22,.72);color:#fff;border:0;border-radius:5px;width:19px;height:19px;
+  font-size:11px;line-height:1;cursor:pointer}
+.ph-add{width:112px;height:78px;border:1.5px dashed var(--line);border-radius:8px;background:var(--mist-3);
+  color:var(--ink-3);font-size:12px;cursor:pointer;display:grid;place-items:center;text-align:center;padding:4px}
+.ph-add:hover{border-color:var(--jor);color:var(--jor-dp);background:var(--mist-2)}
+.hlchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.hlchip{display:inline-flex;align-items:center;gap:5px;background:var(--mist-2);border:1px solid var(--mist);
+  border-radius:999px;padding:3px 6px 3px 10px;font-size:12px}
+.hlchip button{border:0;background:transparent;color:var(--ink-3);cursor:pointer;font-size:13px;line-height:1;padding:0 2px}
+.hlchip button:hover{color:var(--err)}
+
+/* ── Tables ────────────────────────────────────────────────────────── */
+table.tb{width:100%;border-collapse:collapse;font-size:13px}
+table.tb th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--ink-2);
+  padding:7px 8px;border-bottom:1px solid var(--line)}
+table.tb td{padding:5px 6px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+table.tb td .in{padding:6px 8px;font-size:13px}
+table.tb tr:last-child td{border-bottom:0}
+.listrow{display:flex;gap:8px;align-items:center;margin-bottom:7px}
+.listrow .in{flex:1}
+
+/* ── Modal ─────────────────────────────────────────────────────────── */
+.modal{position:fixed;inset:0;background:rgba(6,30,22,.55);display:none;z-index:60;padding:26px;overflow:auto}
+.modal.on{display:block}
+.mbox{max-width:920px;margin:0 auto;background:#fff;border-radius:14px;box-shadow:0 24px 70px rgba(4,20,15,.4);overflow:hidden}
+.mbox.wide{max-width:1080px}
+.mhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line-2)}
+.mhead h3{margin:0;font-size:16px;font-weight:640;font-family:var(--serif)}
+.mbody{padding:16px;max-height:70vh;overflow:auto}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:11px}
+.tcard{border:1px solid var(--line);border-radius:10px;padding:11px;cursor:pointer;background:#fff;text-align:left}
+.tcard:hover{border-color:var(--jor);box-shadow:0 6px 18px rgba(0,166,110,.12);transform:translateY(-1px)}
+.tcard b{display:block;font-size:13.5px;margin-bottom:3px}
+.tcard .tm{font-size:11.5px;color:var(--ink-3);line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tcard .tp{margin-bottom:7px;display:flex;gap:5px;flex-wrap:wrap}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:10px}
+.pcard{border:1px solid var(--line);border-radius:9px;overflow:hidden;cursor:pointer;background:#fff}
+.pcard:hover{border-color:var(--jor);box-shadow:0 6px 18px rgba(0,166,110,.14)}
+.pcard img{width:100%;height:104px;object-fit:cover;display:block}
+.pcard .pn{padding:6px 8px;font-size:11.5px;line-height:1.3}
+.pcard .pn i{display:block;color:var(--ink-3);font-style:normal;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em}
+.filterbar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:13px;align-items:center}
+.xcard{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;cursor:pointer;background:#fff;
+  border:1px solid var(--line);border-radius:10px;padding:10px 13px;margin-bottom:7px}
+.xcard:hover{border-color:var(--jor);box-shadow:0 6px 18px rgba(0,166,110,.12)}
+.xcard .xl{flex:1;min-width:0}
+.xcard .xl b{display:block;font-size:13px;line-height:1.35}
+.xcard .xl i{display:block;font-style:normal;font-size:11px;color:var(--ink-3);margin-top:2px}
+.xcard .xl em{font-style:normal;color:var(--gold-d,#8a6d16)}
+.xcard .xp{flex:0 0 auto;text-align:right;font-size:12.5px;font-weight:600;color:var(--jor);white-space:nowrap}
+.xcard .xp i{display:block;font-style:normal;font-weight:400;font-size:10.5px;color:var(--ink-3)}
+.ph .phkeep{position:absolute;left:4px;bottom:4px;border:0;border-radius:6px;padding:2px 6px;font-size:10.5px;
+  background:rgba(0,0,0,.55);color:#fff;cursor:pointer}
+.ph .phkeep:hover{background:var(--jor)}
+.ph .phkeep.on{background:var(--jor)}
+.pcard .ptag{position:absolute;right:5px;top:5px;border:0;border-radius:6px;padding:2px 6px;font-size:11px;
+  background:rgba(0,0,0,.5);color:#fff;cursor:pointer}
+.pcard{position:relative}
+.pcard .ptag:hover{background:var(--jor)}
+.xtras-ed .f.cap{margin:0 0 0 auto;max-width:210px;display:flex;align-items:center;gap:9px}
+.xtras-ed .f.cap span{margin:0;white-space:nowrap}
+.xtras-ed .f.cap .in{max-width:74px}
+.fchip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 11px;font-size:12px;cursor:pointer}
+.fchip.on{background:var(--jor);color:#fff;border-color:transparent;font-weight:600}
+
+#toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:var(--jor-dkr);color:#fff;
+  padding:10px 18px;border-radius:10px;font-size:13.5px;opacity:0;pointer-events:none;transition:.22s;z-index:90;
+  box-shadow:0 10px 30px rgba(4,20,15,.35)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+
+/* ── My library ────────────────────────────────────────────────────── */
+.libgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px}
+.libcard{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;
+  display:flex;flex-direction:column}
+.libcard:hover{border-color:var(--jor);box-shadow:0 6px 18px rgba(0,166,110,.10)}
+.libthumb{height:104px;background:var(--mist-2);background-size:cover;background-position:center;
+  border-bottom:1px solid var(--line-2)}
+.libthumb.trip{background:var(--jor);position:relative}
+.libbody{padding:11px 13px;flex:1}
+.libbody b{display:block;font-size:13.5px;font-weight:640;margin-bottom:3px}
+.libbody span{display:block;font-size:11px;color:var(--jor-dp);font-weight:600;
+  text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+.libbody p{margin:0;font-size:12px;color:var(--ink-3);line-height:1.45;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.libact{display:flex;gap:6px;padding:10px 13px;border-top:1px solid var(--line-2);flex-wrap:wrap}
+.libact .btn{flex:0 0 auto}
+
+/* ══════════════════════════════════════════════════════════════════════
+   3. THE DOCUMENT  (screen preview + print)
+   ══════════════════════════════════════════════════════════════════════ */
+#pv{position:fixed;inset:0;background:#1B2621;z-index:70;display:none;flex-direction:column}
+#pv.on{display:flex}
+.pvbar{flex:0 0 52px;display:flex;align-items:center;gap:9px;padding:0 14px;background:var(--jor-dkr);color:#fff}
+.pvscroll{flex:1;overflow:auto;padding:26px 20px 60px}
+.pages{display:flex;flex-direction:column;align-items:center;gap:22px}
+
+.page{width:210mm;height:297mm;background:#fff;position:relative;overflow:hidden;
+  box-shadow:0 12px 46px rgba(0,0,0,.45);color:var(--d-ink);font-family:var(--d-body)}
+.page-in{position:absolute;left:16mm;right:16mm;top:15mm;bottom:15mm}
+
+/* ══════════════════════════════════════════════════════════════════════
+   3b. HOUSE LAYOUT — the JOR A4 day template, rebuilt
+   ══════════════════════════════════════════════════════════════════════ */
+/* cover: photograph, itinerary panel, map, contact band. Fixed furniture. */
+.h-cover{position:absolute;inset:0;background:#fff}
+.h-photo{position:absolute;left:0;right:0;top:0;height:134mm;background-size:cover;background-position:center 58%}
+.h-photo::after{content:"";position:absolute;inset:0;background:
+  linear-gradient(180deg,rgba(3,32,24,.62) 0%,rgba(3,32,24,.12) 32%,rgba(3,32,24,.20) 54%,rgba(3,32,24,.74) 100%)}
+.h-mark{position:absolute;left:15mm;top:13mm;height:15mm;width:auto;z-index:2;
+  filter:drop-shadow(0 2px 7px rgba(0,0,0,.45))}
+.h-badge{position:absolute;right:15mm;top:10mm;height:23mm;width:auto;z-index:2;
+  filter:drop-shadow(0 2px 8px rgba(0,0,0,.35))}
+/* the block is boxed inside the photograph band (which ends at 134mm) and
+   centred in it, so a long strapline can never spill past the gold rule */
+.h-ctitle{position:absolute;left:18mm;right:18mm;top:68mm;bottom:167mm;z-index:2;
+  text-align:center;color:#fff;display:flex;flex-direction:column;justify-content:center;
+  overflow:hidden}
+.h-ctitle .cl{font-family:var(--d-disp);font-size:25pt;font-weight:700;letter-spacing:-.015em;
+  line-height:1.12;text-shadow:0 2px 16px rgba(0,0,0,.5)}
+.h-ctitle .cw{width:14mm;height:.7mm;background:var(--d-gold);margin:4mm auto 3.4mm}
+.h-ctitle .cr{display:block;font-size:8pt;letter-spacing:.3em;text-transform:uppercase;color:var(--d-gold-lt)}
+.h-ctitle .ct{display:block;margin-top:2.4mm;font-family:var(--d-disp);font-size:13pt;font-weight:600;
+  color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+.h-ctitle .cd{display:block;margin-top:2mm;font-size:11.2pt;font-weight:500;letter-spacing:.02em;
+  color:rgba(255,255,255,.94);text-shadow:0 2px 12px rgba(0,0,0,.45)}
+.h-ctitle .cs{margin:3.2mm auto 0;max-width:130mm;font-size:9.2pt;line-height:1.45;
+  color:rgba(255,255,255,.88);text-shadow:0 1px 10px rgba(0,0,0,.5);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.h-rulewrap{position:absolute;left:0;right:0;top:134mm;height:1mm;z-index:3;
+  background:linear-gradient(90deg,var(--d-gold) 0%,var(--d-gold-lt) 45%,var(--d-gold) 100%)}
+
+/* On the green panel the pale gold washes out, so the day labels take the
+   amber JOR uses on green in the Word template (FEC010). */
+.h-days{--d-gold-lt:#FFC81E}
+.h-mid{position:absolute;left:0;right:0;top:135.2mm;height:99mm;display:flex}
+.h-days{width:112mm;background:var(--d-acc);color:#fff;padding:8.5mm 9mm;display:flex;
+  flex-direction:column;overflow:hidden}
+.h-days .kick2{display:block;font-size:7.4pt;letter-spacing:.3em;text-transform:uppercase;
+  color:var(--d-gold-lt);margin-bottom:2.4mm;font-weight:700}
+.h-days h2{font-family:var(--d-disp);font-size:22pt;margin:0;font-weight:700;letter-spacing:-.015em}
+.h-days .hr{width:16mm;height:.9mm;background:var(--d-gold-lt);margin:2.6mm 0 4.5mm}
+.h-where{margin-top:2.2mm;font-size:8.6pt;font-weight:700;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--d-gold-lt)}
+.h-drow em{font-style:normal;font-size:7.4pt;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--d-gold-lt);white-space:nowrap;flex:0 0 auto;opacity:.92}
+.h-drow{display:flex;align-items:baseline;gap:3.4mm;padding:2.7mm 0;font-size:10.2pt;
+  border-bottom:.3pt solid rgba(255,255,255,.2);text-decoration:none;color:#fff}
+.h-drow:last-child{border-bottom:0}
+.h-days.dense .h-drow{padding:1.7mm 0;font-size:9.2pt}
+.h-days.dense h2{font-size:19pt}
+.h-days.denser .h-drow{padding:1mm 0;font-size:8.3pt}
+.h-days.denser h2{font-size:17pt}
+.h-days.denser .hr{margin:2mm 0 3mm}
+.h-days.dense .h-where{font-size:8pt;margin-top:1.8mm}
+.h-days.denser .h-where{font-size:7.4pt;letter-spacing:.16em;margin-top:1.4mm}
+.h-drow b{color:var(--d-gold-lt);font-weight:700;white-space:nowrap;flex:0 0 auto}
+.h-drow span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h-drow i{font-style:normal;font-size:8.4pt;color:rgba(255,255,255,.84);white-space:nowrap}
+.h-drow u{text-decoration:none;color:var(--d-gold-lt);font-size:8.4pt;white-space:nowrap}
+.h-mapbox{flex:1;background:#fff;display:grid;place-items:center;padding:6mm 5mm}
+.h-mapwrap{position:relative;height:82mm;aspect-ratio:348/433}
+.h-mapwrap img{width:100%;height:100%;display:block;opacity:.82}
+.h-pin{position:absolute;transform:translate(-50%,-50%);width:0;height:0}
+.h-pin i{position:absolute;left:-1.4mm;top:-1.4mm;width:2.8mm;height:2.8mm;border-radius:50%;
+  background:var(--d-acc);box-shadow:0 0 0 1.1mm rgba(0,166,110,.22)}
+.h-pin span{position:absolute;left:3.4mm;top:-2.1mm;font-size:8pt;font-weight:600;white-space:nowrap;color:var(--d-ink)}
+.h-pin.l span{left:auto;right:3.4mm}
+
+.h-cfoot{position:absolute;left:0;right:0;top:234.2mm;bottom:0;background:var(--d-tint);
+  padding:9.5mm 16mm;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5.5mm 9mm;
+  align-content:start;border-top:.4pt solid rgba(0,0,0,.07)}
+.h-cfoot div{font-size:9.8pt;color:var(--d-ink);min-width:0}
+.h-cfoot b{display:block;color:var(--d-accd);font-weight:700;font-size:7pt;letter-spacing:.2em;
+  text-transform:uppercase;margin-bottom:1.2mm}
+.h-cfoot a{color:var(--d-ink);text-decoration:none;white-space:nowrap}
+.h-cfoot div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h-wedge{position:absolute;right:0;bottom:0;width:68mm;height:20mm;background:var(--d-acc);
+  clip-path:polygon(20mm 0,100% 0,100% 100%,0 100%);display:flex;align-items:center;
+  justify-content:flex-end;padding-right:11mm}
+.h-wedge img{height:8.4mm;width:auto;display:block}
+
+/* banded content pages */
+.h-head{position:absolute;left:0;right:0;top:0;height:40mm;background:var(--d-tint)}
+.h-head .hb{position:absolute;left:0;top:0;bottom:0;width:138mm;background:var(--d-acc);color:#fff;
+  clip-path:polygon(0 0,100% 0,calc(100% - 14mm) 100%,0 100%);padding:9.5mm 0 0 16mm}
+.h-head h1{font-family:var(--d-disp);font-size:20pt;margin:0;font-weight:700;letter-spacing:-.02em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:18mm}
+.h-head p{margin:2.4mm 0 0;font-size:9.4pt;line-height:1.4;color:rgba(255,255,255,.82);
+  letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:18mm}
+.h-head .grule{position:absolute;left:0;right:0;bottom:0;height:.6mm;background:var(--d-gold);opacity:.9}
+.h-head img{position:absolute;right:16mm;top:6.5mm;height:27mm;width:auto}
+.h-bfoot{position:absolute;left:0;right:0;bottom:0;height:20mm;background:var(--d-tint);
+  display:flex;align-items:center;gap:6mm;padding-left:16mm;font-size:8.2pt;color:var(--d-ink2);
+  border-top:.4pt solid rgba(0,0,0,.07);white-space:nowrap;overflow:hidden}
+.h-bfoot span{white-space:nowrap;flex:0 0 auto}
+.h-bfoot b{color:var(--d-accd);font-weight:700}
+.h-bfoot a{color:var(--d-ink);text-decoration:none}
+.h-bfoot .pn{margin-left:auto;margin-right:74mm;font-family:var(--d-disp);font-weight:700;
+  color:var(--d-acc);font-size:11pt}
+.page-in.hflow{top:49mm;bottom:27mm;left:16mm;right:16mm}
+.page-in.hflow.narrow{right:74mm}
+ul.h-inc.more{margin-bottom:0!important}
+ul.h-inc.cont{margin-top:0!important}
+.h-break{height:0}
+.h-fill{position:absolute;left:16mm;right:16mm;bottom:27mm;border-radius:2mm;overflow:hidden;
+  background:#dfe8e4 center/cover no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.h-fill .fn{position:absolute;left:0;right:0;bottom:0;padding:16mm 12mm 7mm;text-align:center;color:#fff;
+  background:linear-gradient(to top, rgba(3,38,26,.86), rgba(3,38,26,.58) 60%, rgba(3,38,26,0))}
+.h-fill .ga{display:block;font-family:var(--d-disp);font-style:italic;font-size:15pt;color:#FFD66B;margin-bottom:2mm}
+.h-fill .bl{display:block;font-family:var(--d-disp);font-size:11pt;line-height:1.45;max-width:140mm;margin:0 auto}
+.h-fill .at{display:block;margin-top:2.6mm;font-size:7pt;letter-spacing:.22em;text-transform:uppercase;opacity:.85}
+
+.h-dayhead{margin:0 0 3.6mm;padding-bottom:2.4mm;border-bottom:.4pt solid var(--d-line);position:relative}
+.h-dayhead::after{content:"";position:absolute;left:0;bottom:-.35mm;width:16mm;height:.7mm;background:var(--d-gold)}
+.h-dayhead h2{font-family:var(--d-disp);color:var(--d-acc);font-size:16pt;margin:0;font-weight:700;
+  letter-spacing:-.015em}
+.h-dayhead h2 em{font-style:normal;color:var(--d-gold)}
+.h-dayhead h2 i{font-style:normal;color:var(--d-ink3);font-size:10.5pt;font-weight:600;margin-left:2.6mm}
+.h-p{margin:0 0 2.8mm;font-size:10.1pt;line-height:1.68;color:var(--d-ink2)}
+.h-itemhead{margin:4.4mm 0 2mm;padding:2.2mm 0 0;border-top:.4pt solid var(--d-line);
+  font-size:7.6pt;letter-spacing:.17em;text-transform:uppercase;color:var(--d-accd);font-weight:700;
+  position:relative}
+.h-itemhead::after{content:"";position:absolute;left:0;top:-.35mm;width:11mm;height:.7mm;
+  background:var(--d-gold)}
+.h-itemhead.first{margin-top:0;padding-top:0;border-top:0}
+.h-itemhead.opt{color:var(--d-ink3)}
+.h-itemhead.opt::after{background:var(--d-ink3)}
+.h-itemhead.first::after{display:none}
+.h-xhead{margin-top:4.5mm;background:var(--d-tint);border-left:.9mm solid var(--d-gold);padding:3mm 5mm 1.2mm;
+  font-size:7.6pt;letter-spacing:.17em;text-transform:uppercase;color:var(--d-accd);font-weight:700}
+.h-xrow{background:var(--d-tint);border-left:.9mm solid var(--d-gold);padding:1.5mm 5mm;display:flex;gap:4mm;
+  align-items:baseline;justify-content:space-between;font-size:9.6pt;color:var(--d-ink)}
+.h-xrow.last{padding-bottom:3mm;margin-bottom:1mm}
+.h-xnote{background:var(--d-tint);border-left:.9mm solid var(--d-gold);padding:.5mm 5mm 3mm;
+  margin-bottom:1mm;font-size:8.2pt;color:var(--d-ink3)}
+.h-xrow .xn i{display:block;font-style:normal;font-size:8pt;color:var(--d-ink3)}
+.h-xrow b{white-space:nowrap;color:var(--d-accd);font-weight:700}
+.h-team{display:grid;gap:5mm;margin-top:1mm}
+.h-team.n1{grid-template-columns:1fr}.h-team.n2{grid-template-columns:1fr 1fr}.h-team.n3{grid-template-columns:repeat(3,1fr)}
+.h-person{display:flex;gap:4mm;align-items:center;background:var(--d-tint);border-radius:2mm;padding:4mm}
+.h-person .ph{flex:0 0 22mm;height:22mm;border-radius:50%;background:#dfe8e4 center/cover no-repeat;border:.6mm solid #fff;
+  box-shadow:0 0 0 .4mm var(--d-gold);display:grid;place-items:center;font-family:var(--d-disp);font-size:13pt;color:var(--d-accd)}
+.h-person .tx{min-width:0}
+.h-person b{display:block;font-family:var(--d-disp);font-size:11.5pt;color:var(--d-acc)}
+.h-person span{display:block;font-size:8.2pt;color:var(--d-ink3);margin:.4mm 0 1.4mm}
+.h-person a{display:block;font-size:8.4pt;color:var(--d-ink2);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.h-team.n3 .h-person{flex-direction:column;text-align:center}
+.h-team.n3 .h-person .ph{flex:0 0 22mm;width:22mm}
+.h-team.n3 .h-person .tx{width:100%}
+.h-dayend{height:7mm}
+.h-links{display:flex;flex-wrap:wrap;gap:1.6mm 6mm;margin-top:1.4mm}
+.h-links a{font-size:8.4pt;color:var(--d-accd);text-decoration:none;display:inline-flex;align-items:baseline;gap:1.6mm}
+.h-links a b{font-weight:650;border-bottom:.4pt solid var(--d-accd);padding-bottom:.3mm}
+.h-links a i{font-style:normal;color:var(--d-ink3);font-size:7.6pt}
+.h-grid{display:grid;gap:2mm;margin-top:4.5mm}
+.h-grid div{background-size:cover;background-position:center}
+.h-grid.n1{grid-template-columns:1fr}.h-grid.n1 div{height:62mm}
+.h-grid.n2{grid-template-columns:1fr 1fr}.h-grid.n2 div{height:46mm}
+.h-grid.n3{grid-template-columns:repeat(3,1fr)}.h-grid.n3 div{height:37mm}
+.h-grid.n4{grid-template-columns:repeat(6,1fr)}
+.h-grid.n4 div{height:34mm;grid-column:span 2}.h-grid.n4 div:nth-child(4){grid-column:span 6;height:50mm}
+.h-grid.n5{grid-template-columns:repeat(6,1fr)}
+.h-grid.n5 div{height:32mm;grid-column:span 2}
+.h-grid.n5 div:nth-child(4),.h-grid.n5 div:nth-child(5){grid-column:span 3;height:43mm}
+
+.h-sec{font-family:var(--d-disp);color:var(--d-acc);font-size:16pt;margin:0 0 4mm;font-weight:700;
+  letter-spacing:-.015em;padding-bottom:2.2mm;border-bottom:.4pt solid var(--d-line);position:relative}
+.h-sec::after{content:"";position:absolute;left:0;bottom:-.35mm;width:16mm;height:.7mm;background:var(--d-gold)}
+table.h-rt{width:100%;border-collapse:separate;border-spacing:0 1.3mm;margin:0 0 5mm}
+table.h-rt td{padding:2.6mm 4mm;font-size:9.8pt;vertical-align:middle;line-height:1.4}
+table.h-rt td.k{background:var(--d-acc);color:#fff;width:52%;font-weight:600}
+table.h-rt td.k small{display:block;font-weight:400;font-size:7.4pt;opacity:.86;margin-top:.8mm;line-height:1.35}
+table.h-rt td.v{background:var(--d-tint);color:var(--d-ink);border-left:.6mm solid var(--d-gold)}
+table.h-rt td.v b{color:var(--d-accd);font-weight:700}
+ul.h-inc{columns:2;column-gap:7mm;list-style:none;padding:0;margin:0 0 4mm}
+ul.h-inc.one{columns:1}
+ul.h-inc li{position:relative;padding-left:4.4mm;margin-bottom:2mm;font-size:9.6pt;line-height:1.45;
+  color:var(--d-ink2);break-inside:avoid}
+ul.h-inc li::before{content:"";position:absolute;left:0;top:1.5mm;width:1.8mm;height:1.8mm;border-radius:50%;
+  background:var(--d-acc)}
+ul.h-inc li b{color:var(--d-accd)}
+.h-endband{position:absolute;left:0;right:0;bottom:20mm;background-size:cover;background-position:center;
+  border-top:.8mm solid var(--d-gold)}
+.h-rail{position:absolute;right:16mm;top:47mm;width:54mm}
+.h-card{background:var(--d-acc);color:#fff;padding:7mm 5mm;text-align:center;
+  font-family:var(--d-disp);font-size:14pt;font-weight:700;line-height:1.3;
+  border-top:1mm solid var(--d-gold)}
+.h-card span{display:block;font-family:var(--d-body);font-size:7.6pt;font-weight:600;letter-spacing:.2em;
+  text-transform:uppercase;color:var(--d-gold-lt);margin-bottom:2.5mm}
+.h-terms{margin-top:6mm;list-style:none;padding:0}
+.h-terms li{position:relative;padding-left:4mm;margin-bottom:2.4mm;font-size:8.4pt;line-height:1.45;color:var(--d-ink3)}
+.h-terms li::before{content:"";position:absolute;left:0;top:1.4mm;width:1.4mm;height:1.4mm;border-radius:50%;
+  background:var(--d-ink3)}
+.h-rcontact{margin-top:6mm;padding-top:5mm;border-top:.5pt solid var(--d-line);text-align:center}
+.h-rcontact b{display:block;font-family:var(--d-disp);font-size:12pt;color:var(--d-acc);margin-bottom:2mm}
+.h-rcontact a{display:block;font-size:9pt;color:var(--d-ink2);text-decoration:none;margin-bottom:1.4mm}
+
+@media print{
+  #app,#toast,.modal{display:none !important}
+  #pv{position:static;display:block;background:#fff}
+  .pvbar{display:none}
+  .pvscroll{overflow:visible;padding:0}
+  .pages{gap:0;display:block}
+  .page{box-shadow:none;margin:0;break-after:page;page-break-after:always}
+  .page:last-child{break-after:auto;page-break-after:auto}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+@page{size:A4;margin:0}
+#probe{position:fixed;left:-9999px;top:0;visibility:hidden}
+/* JORIS: the wait before the Studio opens, the way back, and the file a proposal belongs to */
+#jwait{position:fixed;inset:0;z-index:99999;background:#F5FAF8;display:grid;place-items:center;font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif;color:#13251E}
+#jwaitbox{max-width:460px;padding:24px;text-align:center}#jwaitbox h1{font:700 26px Georgia,serif;margin:0 0 8px}#jwaitbox a{color:#0B6B4B;font-weight:600}
+#jback{display:inline-flex;align-items:center;margin-right:12px;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.18);color:#fff;font:600 13px "Segoe UI",system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+#jback:hover{background:rgba(255,255,255,.3)}
+#jfile{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:7px 16px;background:#E8F3EE;border-bottom:1px solid #CDE7DC;font:13.5px "Segoe UI",system-ui,sans-serif;color:#13251E}
+#jfile a{color:#0B6B4B;text-decoration:none}#jfile a:hover{text-decoration:underline}#jfile .jsp{flex:1}
+#jfile select{font:inherit;padding:3px 6px;border:1px solid #CDE7DC;border-radius:7px;background:#fff;max-width:260px}
+#jfile button{font:600 13px "Segoe UI",system-ui,sans-serif;padding:5px 12px;border-radius:99px;border:1px solid #00A66E;background:#00A66E;color:#fff;cursor:pointer}
+/* the way back takes room in the bar, so the bar tightens a step sooner than the Studio does on its own */
+@media (max-width:1560px){ .tab{padding:8px 9px} .brandmark .bt{display:none} .tbtn{padding-left:11px;padding-right:11px} }
+@media (max-width:1420px){ .tab{padding:7px 7px;font-size:12.5px} .tab i{margin-right:4px} .tabsep{margin:7px 2px} .tabs{margin-left:6px} #jback{margin-right:2px;padding:5px 9px} }
+@media (max-width:1390px){ .brandmark{display:none} }
+@media (max-width:1040px){ .savestate{display:none} }
+@media print{#jwait,#jfile,#jback{display:none!important}}
+</style>
+</head>
+<body>
+
+<div id="jwait"><div id="jwaitbox"><h1>The Studio</h1><p id="jwaitmsg">Checking who is signed in…</p></div></div>
+<div id="app">
+  <div class="topbar">
+    <div class="brandmark"><img id="tbLogo" alt="JOR Ireland"><span class="bt">Studio</span></div>
+    <div class="tabs">
+      <button class="tab" data-t="proposal" title="Who it is for, when, how many"><i>1</i>Client</button>
+      <button class="tab on" data-t="itinerary" title="The programme, day by day"><i>2</i>Itinerary</button>
+      <button class="tab" data-t="rates" title="The price per person"><i>3</i>Prices</button>
+      <button class="tab" data-t="included" title="What the price includes"><i>4</i>Included</button>
+      <button class="tab" data-t="export" title="Check it, then the PDF, the website and the file sheet"><i>5</i>Finish</button>
+      <span class="tabsep"></span>
+      <button class="tab tool" data-t="library" title="Places, extras, trips and the shared library">Library</button>
+      <button class="tab tool" data-t="design" title="Colours, type and page options">Design</button>
+    </div>
+    <div class="spacer"></div>
+    <div class="langsw" role="group" aria-label="Language of the proposal">
+      <button type="button" data-lang="en" class="on" title="Proposal in English">EN</button>
+      <button type="button" data-lang="fr" title="Proposition en français">FR</button>
+    </div>
+    <button class="tbtn ghost" id="btnHelp" title="How to use the studio, step by step">Help</button>
+    <button class="tbtn ghost" id="btnNew">New</button>
+    <button class="tbtn ghost" id="btnOpen" title="Open a working file, a trip or a place">Open</button>
+    <span class="savestate" id="saveState" title="Where this job is kept"></span>
+    <button class="tbtn ghost" id="btnSave" title="Save this job now">Save</button>
+    <button class="tbtn" id="btnSiteTop" hidden>Website</button>
+    <button class="tbtn ghost" id="btnSheet" hidden>File sheet</button>
+    <button class="tbtn primary" id="btnPdf">Preview &amp; PDF</button>
+  </div>
+
+  <!-- ── PROPOSAL ──────────────────────────────────────────────────── -->
+  <div class="work" data-w="proposal"><div class="wrap">
+    <div class="sechead"><h2>Client &amp; trip</h2></div>
+    <p class="hint">The cover, the running header and the closing page all read from here.</p>
+
+    <div class="card"><div class="card-h"><h3>Client &amp; reference</h3></div><div class="card-b">
+      <div class="grid g2">
+        <label class="f"><span>Client</span><input class="in" data-m="client"></label>
+        <label class="f"><span>Our reference</span><input class="in" data-m="ref"></label>
+        <label class="f"><span>Headline <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink-3)">— from the itinerary</span></span><input class="in" data-m="title"></label>
+        <label class="f"><span>Small line above the headline</span><input class="in" data-m="kicker"></label>
+      </div>
+      <label class="f" style="margin-top:12px"><span>Cover strapline <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink-3)">— from the itinerary; type over it and it is yours</span></span><textarea class="in" data-m="subtitle" style="min-height:60px"></textarea></label>
+      <div class="grid g3" style="margin-top:12px">
+        <label class="f"><span>Destination <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink-3)">— from the itinerary</span></span><input class="in" data-m="destination"></label>
+        <label class="f"><span>Start date</span><input class="in" type="date" data-m="startDate"></label>
+        <label class="f"><span>Dates <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink-3)">— written from the start date</span></span><input class="in" data-m="dates"></label>
+        <label class="f"><span>Prepared</span><input class="in" data-m="prepared"></label>
+      </div>
+      <div class="grid g3" style="margin-top:12px">
+        <label class="f"><span>Validity note</span><input class="in" data-m="validity"></label>
+        <label class="f"><span>Group size</span><input class="in" data-m="groupsize"></label>
+        <label class="f"><span>Kind of trip</span><select class="in" data-m="tripType" id="tripType">
+          <option value="touring">Touring</option>
+          <option value="mice">Meetings &amp; incentives</option>
+          <option value="golf">Golf</option>
+          <option value="rugby">Rugby</option>
+          <option value="religious">Pilgrimage</option>
+          <option value="other">Something else</option>
+        </select></label>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn sm" id="tripStart" type="button">Start from a programme JOR has run…</button>
+        <span class="note" id="tripStartNote"></span>
+      </div>
+    </div></div>
+
+    <div class="card"><div class="card-h"><h3>Cover image</h3>
+      <span class="note">Fixed — the same photograph on every proposal</span></div><div class="card-b">
+      <div class="row">
+        <div class="ph" id="coverPrev" style="width:180px;height:118px"></div>
+        <p class="mini" style="flex:1;min-width:220px;margin:0">The house cover never changes from one proposal to the
+          next. To change it for good, replace <b>MARKS.cover</b> in <b>photos.js</b>.</p>
+      </div>
+    </div></div>
+
+
+    <div class="card"><div class="card-h"><h3>At a glance</h3><span class="note">Six boxes on the cover</span>
+      <span class="rowend"><button class="btn sm" id="glanceAuto">Fill from the itinerary</button></span></div><div class="card-b">
+      <div id="glanceList"></div>
+      <button class="btn sm" id="glanceAdd" style="margin-top:8px">+ Add row</button>
+    </div></div>
+
+    <div class="card"><div class="card-h"><h3>Introduction</h3></div><div class="card-b">
+      <label class="f"><span>Opening paragraph</span><textarea class="in" data-m="intro"></textarea></label>
+    </div></div>
+
+    <div class="card"><div class="card-h"><h3>Your consultant</h3><span class="note">Appears in the footer of every page and on the closing page</span></div><div class="card-b">
+      <div class="grid g3">
+        <label class="f"><span>Name</span><input class="in" data-m="cName"></label>
+        <label class="f"><span>Email</span><input class="in" data-m="cEmail"></label>
+        <label class="f"><span>Telephone</span><input class="in" data-m="cPhone"></label>
+      </div>
+      <div class="grid g2" style="margin-top:12px">
+        <label class="f"><span>Company</span><input class="in" data-m="coName"></label>
+        <label class="f"><span>Website</span><input class="in" data-m="coWeb"></label>
+      </div>
+      <div class="xhead" style="margin-top:18px"><b>Contacts on the last page</b>
+        <span class="mini">With photographs. Anyone added is remembered on this computer for next time.</span></div>
+      <div id="teamRows"></div>
+      <div class="row" style="margin-top:10px;gap:8px">
+        <button class="btn sm" id="teamAdd">+ Add a person</button>
+        <button class="btn sm" id="teamPick">+ From your team</button>
+      </div>
+    </div></div>
+  </div></div>
+
+  <!-- ── ITINERARY ─────────────────────────────────────────────────── -->
+  <div class="work on" data-w="itinerary"><div class="wrap">
+    <div class="sechead"><h2>Itinerary</h2><span class="pill" id="dayCount"></span></div>
+    <p class="hint">Start from a programme JOR has run, or add days one at a time and fill each from the library. Everything that comes in — the words, the timing, the link, the photographs — is yours to change.</p>
+    <div id="days"></div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn p" id="addDay">+ Add a day</button>
+      <button class="btn" id="addDayT">+ Add a day from the library…</button>
+      <button class="btn" id="addStarter">Start from a programme JOR has run…</button>
+      <span class="rowend"><button class="btn sm" id="expandAll">Expand all</button>
+      <button class="btn sm" id="collapseAll">Collapse all</button></span>
+    </div>
+    <div class="card"><div class="card-h"><h3>Destinations on the map</h3>
+      <span class="note">The Ireland map on the house cover</span></div><div class="card-b">
+      <div class="row" style="align-items:flex-start;gap:20px">
+        <div id="mapEdit" style="position:relative;width:190px;flex:0 0 auto;cursor:crosshair;
+          border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--mist-3)"></div>
+        <div style="flex:1;min-width:240px">
+          <div class="row" style="margin-bottom:10px">
+            <label class="f" style="flex:1;min-width:210px"><span>Stops on the map</span>
+              <select class="in" data-d="route">
+                <option value="auto">Follow the itinerary</option>
+                <option value="manual">Only the stops I place myself</option>
+              </select></label>
+            <button class="btn" id="pinRebuild" style="align-self:flex-end;margin-bottom:1px">Rebuild from itinerary</button>
+          </div>
+          <label class="row" style="gap:8px;margin:0 0 8px;cursor:pointer">
+            <input type="checkbox" id="roadChk" style="width:16px;height:16px;margin:0">
+            <b style="font-size:13px">Follow real roads</b>
+            <span class="mini">on by default</span>
+          </label>
+          <p class="mini" id="roadState" style="margin:0 0 12px"></p>
+          <p class="mini" id="mapMissing" style="margin:0 0 12px;display:none;color:var(--warn);
+            background:var(--gold-pale);border-radius:8px;padding:9px 11px"></p>
+          <p class="mini" style="margin:0 0 10px">One stop per region, in the order the itinerary visits them —
+            individual venues are the same dot on a map of Ireland. Click the map to place a stop of your own.</p>
+          <div id="pinList"></div>
+        </div>
+      </div>
+    </div></div>
+
+  </div></div>
+
+  <!-- ── MY LIBRARY ────────────────────────────────────────────────── -->
+  <div class="work" data-w="library"><div class="wrap">
+    <div class="sechead"><h2>My library</h2></div>
+    <p class="mini" id="libNote" style="color:var(--warn);margin:0 0 10px"></p>
+
+    <div class="card" id="shareCard"><div class="card-h"><h3>Shared library</h3><span class="pill" id="shareState"></span>
+      <span class="rowend"><button class="btn" id="shareSync">Sync now</button>
+        <button class="btn p" id="shareConnect">Connect…</button></span></div>
+      <div class="card-b">
+        <p class="mini" id="shareMsg" style="margin:0 0 10px"></p>
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <button class="btn sm p" id="shareSeed">Send everything to JORIS</button>
+          <button class="btn sm" id="sharePhotos">Send a folder of photographs…</button>
+          <button class="btn sm dngr" id="shareForget">Forget the code on this computer</button>
+        </div>
+      </div></div>
+    <p class="hint">Build a place once — the words, the photographs, the link — and drop it into any
+      itinerary afterwards. Keep whole trips too, so a programme you have run before starts finished.
+      Everything here is stored on this machine, and every card can be written out as a plain
+      <b>.json</b> file to drop in a shared folder. To change a trip, open it, make the changes, and save it
+      again: the studio offers to update the same trip. Removing a trip or a place asks for the removal password.</p>
+
+    <div class="card"><div class="card-h"><h3>Places</h3><span class="pill" id="placeCount"></span>
+      <span class="rowend">
+        <button class="btn p" id="placeNew">+ Build a place</button>
+        <button class="btn" id="libImport">Bring in a file…</button>
+      </span></div>
+      <div class="card-b">
+        <input class="in" id="libSearch" placeholder="Search your places…" style="margin-bottom:14px">
+        <div id="placeList" class="libgrid"></div>
+      </div></div>
+
+    <div class="card"><div class="card-h"><h3>Optional extras</h3><span class="pill" id="xlibCount"></span>
+      <span class="note">Every extra JOR offers, in JOR's own words, with its price. Picked from inside any day.
+        Prices can be changed here and everyone connected sees the change.</span></div>
+      <div class="card-b">
+        <input class="in" id="xlibSearch" placeholder="Search the extras…" style="margin-bottom:12px">
+        <div id="xlibList"></div>
+        <button class="btn sm" id="xlibMore" style="margin-top:10px" hidden>Show more</button>
+      </div></div>
+
+    <div class="card"><div class="card-h"><h3>Trips</h3><span class="pill" id="tripCount"></span>
+      <span class="rowend"><button class="btn" id="passChange" title="Set or change the password that removing trips and places asks for">Removal password…</button>
+        <button class="btn p" id="tripSave">Save this itinerary as a trip</button></span></div>
+      <div class="card-b"><div id="tripList" class="libgrid"></div></div></div>
+  </div></div>
+
+  <!-- ── RATES ─────────────────────────────────────────────────────── -->
+  <div class="work" data-w="rates"><div class="wrap">
+    <div class="sechead"><h2>Prices</h2></div>
+    <p class="hint">Prices print exactly as typed, so include the currency symbol you want to see.</p>
+
+    <div class="card"><div class="card-h"><h3>Rate note</h3></div><div class="card-b">
+      <label class="f"><span>Line under the heading</span><input class="in" data-m="rateNote"></label>
+    </div></div>
+
+    <div class="card"><div class="card-h"><h3>Price per person, by group size</h3><span class="note">One line for each size of group: 20–24 people, 25–29…</span></div><div class="card-b">
+      <table class="tb"><thead><tr><th style="width:44%">Group size</th><th style="width:20%">Per person</th><th>Basis</th><th style="width:70px"></th></tr></thead>
+      <tbody id="tierRows"></tbody></table>
+      <button class="btn sm" id="tierAdd" style="margin-top:9px">+ Add a price line</button>
+    </div></div>
+
+    <div class="card"><div class="card-h"><h3>Supplements on the price page</h3><span class="note">Single room, weekend, extra night…</span></div><div class="card-b">
+      <div id="lineRows"></div>
+      <button class="btn sm" id="lineAdd" style="margin-top:8px">+ Add line</button>
+    </div></div>
+
+    <div class="card" id="sessCard"><div class="card-h"><h3>Meeting sessions</h3><span class="note">For meetings and incentives — leave empty and it does not print</span></div><div class="card-b">
+      <div id="sessRows"></div>
+      <button class="btn sm" id="sessAdd" style="margin-top:8px">+ Add session</button>
+    </div></div>
+  </div></div>
+
+  <!-- ── INCLUDED ──────────────────────────────────────────────────── -->
+  <div class="work" data-w="included"><div class="wrap">
+    <div class="sechead"><h2>What is included</h2></div>
+    <p class="hint">One line each. The list prints in two columns and flows onto a second page if it needs to.</p>
+    <div class="card"><div class="card-h"><h3>Included</h3>
+      <span class="rowend"><button class="btn sm" id="incFromDays">Suggest from itinerary</button></span></div>
+      <div class="card-b"><div id="incRows"></div>
+      <button class="btn sm" id="incAdd" style="margin-top:8px">+ Add line</button></div></div>
+
+    <div class="card"><div class="card-h"><h3>Optional extras</h3>
+      <span class="note">The extras chosen under each day are gathered on the price page by themselves — this list is only for extras that belong to no particular day</span></div><div class="card-b">
+      <div id="optRows"></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn p sm" id="optFromList">+ From the extras list</button>
+        <button class="btn sm" id="optAdd">+ Write one myself</button>
+      </div>
+    </div></div>
+
+    <div class="card"><div class="card-h"><h3>Please note</h3></div><div class="card-b">
+      <label class="f"><span>Terms paragraph on the closing page</span><textarea class="in" data-m="terms"></textarea></label>
+      <label class="f" style="margin-top:12px"><span>Closing invitation</span><textarea class="in" data-m="closing" style="min-height:60px"></textarea></label>
+    </div></div>
+  </div></div>
+
+  <!-- ── DESIGN ────────────────────────────────────────────────────── -->
+  <div class="work" data-w="design"><div class="wrap">
+    <div class="sechead"><h2>Design</h2></div>
+    <p class="hint">Applies to both the PDF and the web version.</p>
+    <div class="card"><div class="card-h"><h3>Palette</h3></div><div class="card-b">
+      <div class="grid g4">
+        <label class="f"><span>Accent</span><input type="color" class="in" data-d="acc" style="height:38px;padding:3px"></label>
+        <label class="f"><span>Gold</span><input type="color" class="in" data-d="gold" style="height:38px;padding:3px"></label>
+        <label class="f"><span>Ink</span><input type="color" class="in" data-d="ink" style="height:38px;padding:3px"></label>
+        <label class="f"><span>Preset</span><select class="in" id="palPreset">
+          <option value="">Choose…</option><option value="jor">JOR green &amp; gold</option>
+          <option value="night">Midnight &amp; brass</option><option value="atlantic">Atlantic blue</option>
+          <option value="heather">Heather &amp; slate</option></select></label>
+      </div>
+    </div></div>
+    <div class="card"><div class="card-h"><h3>Type &amp; furniture</h3></div><div class="card-b">
+      <div class="grid g3">
+        <label class="f"><span>Display face</span><select class="in" data-d="disp">
+          <option value="Cambria, Georgia, serif">Editorial serif</option>
+          <option value="Georgia, 'Times New Roman', serif">Georgia</option>
+          <option value="'Segoe UI', system-ui, sans-serif">Modern sans</option>
+        </select></label>
+        <label class="f"><span>Body face</span><select class="in" data-d="body">
+          <option value="'Segoe UI', system-ui, Arial, sans-serif">Sans</option>
+          <option value="Cambria, Georgia, serif">Serif</option>
+        </select></label>
+        <label class="f"><span>60 years mark on cover</span><select class="in" data-d="badge">
+          <option value="1">Show</option><option value="0">Hide</option></select></label>
+        <label class="f"><span>Opening film on the website</span><select class="in" data-d="film">
+          <option value="1">Play it</option><option value="0">Straight to the page</option></select></label>
+      </div>
+      <div class="grid g3" style="margin-top:12px">
+        <label class="f"><span>Rate page</span><select class="in" data-d="rates">
+          <option value="1">Show</option><option value="0">Hide</option></select></label>
+        <label class="f"><span>Optional extras</span><select class="in" data-d="dayExtras">
+          <option value="1">After each day, and on the price page</option><option value="0">Only on the price page</option></select></label>
+        <label class="f"><span>Days in the PDF</span><select class="in" data-d="dayPage">
+          <option value="0">Run on, one after another</option><option value="1">Each day starts a new page</option></select></label>
+        <label class="f"><span>White space after the last day</span><select class="in" data-d="fill">
+          <option value="1">Cover photograph and an Irish blessing</option><option value="0">Leave it white</option></select></label>
+      </div>
+      <label class="f" style="margin-top:12px"><span>Words on that photograph <span style="text-transform:none;letter-spacing:0;font-weight:500;color:var(--ink-3)">— leave empty for the Irish blessing, in the proposal's language</span></span>
+        <input class="in" data-d="fillNote" placeholder="Go n-éirí an bóthar leat — May the road rise up to meet you…"></label>
+    </div></div>
+    <div class="card"><div class="card-h"><h3>Links</h3><span class="note">Every link that will be live in the PDF</span></div>
+      <div class="card-b"><div id="linkAudit"></div></div></div>
+  </div></div>
+
+  <!-- ── EXPORT ────────────────────────────────────────────────────── -->
+  <div class="work" data-w="export"><div class="wrap">
+    <div class="sechead"><h2>Finish</h2></div>
+    <p class="hint">Check it, then make the PDF for the client, the website if you want one, and the file sheet for the office.</p>
+
+    <div class="card"><div class="card-h"><h3>Before it goes out</h3><span class="note" id="checkNote"></span></div>
+      <div class="card-b"><div id="checkList"></div></div></div>
+
+    <div class="card"><div class="card-h"><h3>PDF</h3></div><div class="card-b">
+      <p style="margin:0 0 12px;color:var(--ink-2)">Opens the laid out document. Print, choose <b>Save as PDF</b>, set margins to <b>None</b> and tick <b>Background graphics</b>. Every website link, email address and phone number stays clickable in the finished file.</p>
+      <button class="btn p" id="btnPdf2">Preview &amp; PDF</button>
+    </div></div>
+
+    <div class="card"><div class="card-h"><h3>File sheet</h3><span class="note">One landscape A4 for the front of the file</span></div><div class="card-b">
+      <p style="margin:0 0 12px;color:var(--ink-2)">The client, the reference, the dates and the group, then every day as a grid: <b>morning, lunch, afternoon, dinner and the hotel</b>, with the extras underneath — the sheet the office draws by hand. Meals and hotels are read from each day's writing; set them yourself in the day's <b>Lunch</b>, <b>Dinner</b> and <b>Overnight</b> boxes where the reading is wrong. Always one page: a long trip prints smaller.</p>
+      <button class="btn p" id="btnSheet2">Print the file sheet</button>
+    </div></div>
+
+    <div class="card"><div class="card-h"><h3>Private website</h3><span class="note">One self contained HTML file</span></div><div class="card-b">
+      <p style="margin:0 0 12px;color:var(--ink-2)">A single scrolling page — the photography full width, a day navigation, the rates at the end. Every photograph is carried <b>inside</b> the file, so nothing can be separated from it: send it, put it on a stick, or host it privately. No server, no internet, no tracking.</p>
+      <button class="btn g" id="btnSite">Build website file</button>
+    </div></div>
+
+    <div class="card"><div class="card-h"><h3>Working file</h3></div><div class="card-b">
+      <p style="margin:0 0 12px;color:var(--ink-2)">Saves the whole proposal, photographs included, as one ordinary <b>.json</b> file you can reopen or send to a colleague. <b>Open</b> takes it back, and takes trips and places too. The studio also keeps an autosave in this browser.</p>
+      <div class="row"><button class="btn p" id="tripSave2" title="Save this job now">Save this job now</button>
+      <button class="btn" id="jobCopy" title="Keep the one you have, and carry on in a copy">Save a copy as a new job</button>
+      <button class="btn" id="btnSave2">Download a copy to this computer</button>
+      <button class="btn" id="btnOpen2">Open a copy from this computer</button>
+      <button class="btn dngr" id="btnReset">Start a new proposal</button></div>
+      <p class="mini" id="autosaveInfo" style="margin:10px 0 0"></p>
+    </div></div>
+  </div></div>
+</div>
+
+<!-- ── modals ───────────────────────────────────────────────────────── -->
+<div class="modal" id="mTmpl"><div class="mbox wide">
+  <div class="mhead"><h3>Location library</h3><span class="note mini" id="tmplCount"></span>
+    <span class="rowend"><button class="btn" data-close>Close</button></span></div>
+  <div class="mbody">
+    <div class="filterbar" id="tmplFilters"></div>
+    <input class="in" id="tmplSearch" placeholder="Search locations, activities, words in the copy…" style="margin-bottom:13px">
+    <div class="tgrid" id="tmplGrid"></div>
+  </div></div></div>
+
+<div class="modal" id="mPhoto"><div class="mbox wide">
+  <div class="mhead"><h3>Photo library</h3>
+    <span class="rowend"><button class="btn" id="photoUpload">Upload from this computer…</button>
+    <button class="btn" data-close>Close</button></span></div>
+  <div class="mbody">
+    <div class="filterbar" id="photoFilters"></div>
+    <div class="pgrid" id="photoGrid"></div>
+  </div></div></div>
+
+<div id="gate" hidden>
+  <div class="gatebox">
+    <img id="gateLogo" alt="JOR Ireland">
+    <h2>Connect to JORIS</h2>
+    <p>Paste the <b>JOR library address</b> here. It is a long address that ends in <code>/exec</code>; Dave sends it.
+      You only do this once on each computer.</p>
+    <input id="gateIn" class="in" spellcheck="false" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec">
+    <p class="mini" id="gateErr"></p>
+    <div class="gaterow">
+      <button class="btn p" id="gateGo">Connect</button>
+      <button class="btn" id="gateSkip">Work offline for now</button>
+    </div>
+    <p class="mini gatenote">Without it the studio still works, and keeps everything on this computer. Connect
+      later from <b>Library</b>, and what was kept here goes up to JORIS then.</p>
+  </div>
+</div>
+
+<div class="modal" id="mJobs"><div class="mbox wide">
+  <div class="mhead"><h3 id="jobsTitle">Open a job</h3><span class="note mini" id="jobsCount"></span>
+    <span class="rowend"><button class="btn" id="jobsRefresh" title="Bring in the newest list from JORIS">Refresh</button>
+    <button class="btn" data-close>Close</button></span></div>
+  <div class="mbody">
+    <input class="in" id="jobsSearch" placeholder="Search by client, reference, place or date…" style="margin-bottom:12px">
+    <div id="jobsList"></div>
+    <p class="mini" style="margin:12px 0 0">Not here? <button class="btn sm" id="jobsFile">Open a copy from this computer…</button></p>
+  </div></div></div>
+
+<div class="modal" id="mNew"><div class="mbox" style="max-width:760px">
+  <div class="mhead"><h3>A new proposal</h3>
+    <span class="rowend"><button class="btn" data-close>Cancel</button></span></div>
+  <div class="mbody">
+    <div id="newKeep" class="note" style="display:none;margin:-2px 0 14px;padding:10px 12px;border-radius:9px;background:#fdf6e6">
+      The proposal open now is kept only until you start the next one.
+      <button class="btn sm" id="newKeepBtn" style="margin-left:6px">Save it as a trip first</button></div>
+    <div class="newgrid">
+      <label class="f"><span>Client</span><input class="in" id="nwClient" placeholder="Syltours, Voyages Richou…"></label>
+      <label class="f"><span>Our reference</span><input class="in" id="nwRef" placeholder="26/1687"></label>
+      <label class="f"><span>Kind of trip</span><select class="in" id="nwType">
+        <option value="touring">Touring</option><option value="mice">Meetings &amp; incentives</option>
+        <option value="golf">Golf</option><option value="rugby">Rugby</option>
+        <option value="religious">Pilgrimage</option><option value="other">Something else</option></select></label>
+      <label class="f"><span>Written in</span><select class="in" id="nwLang">
+        <option value="en">English</option><option value="fr">French</option></select></label>
+      <label class="f"><span>First day</span><input class="in" type="date" id="nwDate"></label>
+      <label class="f"><span>Group size</span><input class="in" id="nwGroup" placeholder="20 to 30 people"></label>
+      <label class="f" style="grid-column:1/-1"><span>Consultant</span><select class="in" id="nwWho"></select></label>
+    </div>
+    <div class="newgo">
+      <button class="p" data-how="starter"><b>Start from a programme JOR has run</b><span>The days laid out for this kind of trip, in JOR's own words, ready to change</span></button>
+      <button data-how="blank"><b>Start with an empty itinerary</b><span>Day 1 is ready; fill each day from the library</span></button>
+      <button data-how="trip"><b>Start from a saved trip</b><span>Open one kept in the library and change it for this client</span></button>
+    </div>
+    <p class="mini" style="margin:12px 0 0">Everything here can be changed later on the <b>Client</b> tab.</p>
+  </div></div></div>
+
+<div class="modal" id="mStart"><div class="mbox wide">
+  <div class="mhead"><h3>A starting programme</h3><span class="note mini" id="startCount"></span>
+    <span class="rowend"><button class="btn" data-close>Close</button></span></div>
+  <div class="mbody">
+    <div class="filterbar" id="startFilters"></div>
+    <div id="startList"></div>
+  </div></div></div>
+
+<div class="modal" id="mExtra"><div class="mbox wide">
+  <div class="mhead"><h3>Optional extras</h3><span class="note mini" id="extraCount"></span>
+    <span class="rowend"><button class="btn" data-close>Close</button></span></div>
+  <div class="mbody">
+    <div class="filterbar" id="extraFilters"></div>
+    <input class="in" id="extraSearch" placeholder="Search the extras…" style="margin-bottom:13px">
+    <div id="extraList"></div>
+  </div></div></div>
+
+<div class="modal" id="mMove"><div class="mbox" style="max-width:620px">
+  <div class="mhead"><h3 id="moveTitle">Move</h3>
+    <span class="rowend"><button class="btn" data-close>Cancel</button></span></div>
+  <div class="mbody"><div id="moveList" class="movelist"></div></div></div></div>
+
+<div class="modal" id="mPass"><div class="mbox" style="max-width:460px">
+  <div class="mhead"><h3 id="passTitle">Password</h3>
+    <span class="rowend"><button class="btn" data-close>Cancel</button></span></div>
+  <div class="mbody">
+    <p class="mini" id="passMsg" style="margin:0 0 12px"></p>
+    <input class="in" type="password" id="passIn" autocomplete="off">
+    <input class="in" type="password" id="passIn2" autocomplete="off" style="margin-top:8px" hidden>
+    <p class="mini" id="passErr" style="color:var(--err);margin:8px 0 0;min-height:1em"></p>
+    <div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn p" id="passOk">OK</button></div>
+  </div></div></div>
+
+<div class="modal" id="mPlace"><div class="mbox">
+  <div class="mhead"><h3>A place in your library</h3>
+    <span class="rowend"><button class="btn" id="placeExport">Save as a file</button>
+    <button class="btn" data-close>Cancel</button>
+    <button class="btn p" id="placeSave">Keep it</button></span></div>
+  <div class="mbody"><div id="placeForm"></div></div></div></div>
+
+<div id="pv"><div class="pvbar">
+    <b style="font-family:var(--serif);font-size:15px">Document preview</b>
+    <span class="mini" id="pvPages" style="color:rgba(255,255,255,.85)"></span>
+    <span class="spacer" style="flex:1"></span>
+    <button class="tbtn" id="pvClose">Close</button>
+    <button class="tbtn primary" id="pvPrint">Print / Save as PDF</button>
+  </div>
+  <div class="pvscroll"><div class="pages" id="pvPages_"></div></div>
+</div>
+
+<div id="probe"></div>
+<div id="toast"></div>
+<input type="file" id="fileImg" accept="image/*" multiple hidden>
+<input type="file" id="fileDoc" accept=".json,application/json" hidden>
+<input type="file" id="photoFolder" webkitdirectory multiple hidden>
+<input type="file" id="fileLib" accept=".json,application/json" multiple hidden>
+
+<script src="../core/config.js?v=77767e31"></script>
+<script src="../core/api.js?v=2a9916a9"></script>
+<script src="boot.js?v=3786c056"></script>
+</body>
+</html>

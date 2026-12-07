@@ -1,0 +1,129 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   JORIS — the Studio's way in
+
+   JOR Studio's own code (app.js, built from the JOR Studio folder by
+   tools/studio.js) runs here unchanged in what it does. This file is what
+   makes it a part of JORIS:
+
+     1. the JORIS sign-in, before anything is shown;
+     2. the library the Studio starts from — JOR's days, extras, photographs
+        and marks — asked of the server and kept on this computer, because
+        it is JOR's own work and its prices and must not sit in the pages;
+     3. the shared library and the jobs go through JORIS, as the person
+        signed in, in place of the Studio's own secret address;
+     4. opened from a file (studio/#ref=26/1002), the proposal starts with
+        that file's client, reference, first day and numbers, and is kept
+        on the file.
+   ═══════════════════════════════════════════════════════════════════════ */
+(async function () {
+  'use strict';
+  const esc = s => String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const wait = document.getElementById('jwait'), say = t => { const m = document.getElementById('jwaitmsg'); if (m) m.textContent = t; };
+  const stop = html => { document.getElementById('jwaitbox').innerHTML = html + '<p style="margin-top:18px"><a href="' + esc(JOR.ROOT) + '">Back to JORIS</a></p>'; };
+
+  let me;
+  try { me = await JOR.me(); } catch (e) { return; }           /* not signed in: JOR.me has sent them to the sign-in page */
+  if (!me.perms['studio.use']) { stop('<h1>The Studio</h1><p>Your login does not include the Studio. An admin can change that in People &amp; settings.</p>'); return; }
+
+  /* ── the library packs, kept in this browser between visits ── */
+  const idb = () => new Promise((ok, no) => { const r = indexedDB.open('joris-studio-library', 1); r.onupgradeneeded = () => r.result.createObjectStore('packs', { keyPath: 'name' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  const kept = async name => { try { const db = await idb(); return await new Promise(ok => { const q = db.transaction('packs').objectStore('packs').get(name); q.onsuccess = () => ok(q.result || null); q.onerror = () => ok(null); }); } catch (e) { return null; } };
+  const keep = async row => { try { const db = await idb(); await new Promise(ok => { const t = db.transaction('packs', 'readwrite'); t.objectStore('packs').put(row); t.oncomplete = ok; t.onerror = ok; t.onabort = ok; }); } catch (e) { /* a browser that keeps nothing asks again next time */ } };
+  let list;
+  try { list = (await JOR.call('studio.packs')).packs || []; }
+  catch (e) { stop('<h1>The Studio</h1><p>' + esc(e.message) + '</p>'); return; }
+  const have = {}; list.forEach(p => { have[p.name] = p; });
+  const NAMES = { marks: 'the JOR marks', core: 'the places and starting itineraries', photos: 'the photographs', extras: 'the optional extras', film: 'the opening film', archive: 'JOR’s past days' };
+  async function pack(name) {
+    const p = have[name];
+    if (!p) throw new Error('missing');
+    const k = await kept(name);
+    if (k && k.hash === p.hash) return JSON.parse(k.text);
+    say('Getting ' + (NAMES[name] || name) + '. This is once on this computer…');
+    const r = await JOR.call('studio.pack', { name: name });
+    await keep({ name: name, hash: r.hash, text: r.text });
+    return JSON.parse(r.text);
+  }
+  const NEEDED = ['marks', 'core', 'photos', 'extras'];
+  const missing = NEEDED.filter(n => !have[n]);
+  if (missing.length) {
+    stop('<h1>The Studio is not ready yet</h1><p>Its library — JOR’s days, extras and photographs — has not been brought in to JORIS.</p>' +
+      (me.admin === 'yes' ? '<p>You can do it now: <a href="' + esc(JOR.ROOT) + 'admin/#settings">People &amp; settings › Settings › Studio library</a>, then choose the library files.</p>' : '<p>An admin brings it in once, from People &amp; settings › Settings.</p>'));
+    return;
+  }
+  try {
+    say('Opening the Studio…');
+    const got = await Promise.all(NEEDED.map(pack));
+    got.forEach(g => { Object.keys(g).forEach(k => { if (/^JOR_[A-Z_]+$/.test(k)) window[k] = g[k]; }); });
+  } catch (e) { stop('<h1>The Studio</h1><p>The library did not arrive: ' + esc(e.message) + '</p><p>Try again in a moment.</p>'); return; }
+
+  /* ── what the Studio's own code talks to ── */
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const S = window.JORIS_STUDIO = {
+    me: me, ref: hash.get('ref') || '', file: null, jobs: [], startRef: '', inside: null,
+    rpc: async (action, payload) => (await JOR.call('studio.rpc', { action: action, payload: payload || {} })).data,
+    pack: pack,
+    /* app.js hands over the few things of its own this file needs */
+    hook(x) { S.inside = x; },
+    /* the shared library has been brought in: the jobs are known now */
+    synced() { if (!S._once) { S._once = true; fromFile().catch(e => S.inside && S.inside.toast(e.message)); } }
+  };
+
+  await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'app.js?v=' + (document.documentElement.dataset.app || ''); s.onload = ok; s.onerror = () => no(new Error('app')); document.body.appendChild(s); })
+    .catch(() => { stop('<h1>The Studio</h1><p>The Studio did not load. Refresh the page.</p>'); });
+  if (!S.inside) return;
+  wait.remove();
+
+  /* ── a way back, and who is signed in ── */
+  const bar = document.querySelector('.topbar .brandmark');
+  if (bar) {
+    const a = document.createElement('a');
+    a.id = 'jback'; a.href = JOR.ROOT; a.title = 'Back to JORIS'; a.textContent = '‹ JORIS';
+    bar.parentNode.insertBefore(a, bar);
+  }
+  /* the film is large and only matters when a website is made: it follows behind */
+  if (have.film) pack('film').then(f => { if (f && f.JOR_FILM && S.inside.film) S.inside.film(f.JOR_FILM); }).catch(() => { });
+
+  /* ── opened from a file ── */
+  function chip() {
+    let c = document.getElementById('jfile');
+    if (!c) { c = document.createElement('div'); c.id = 'jfile'; document.querySelector('.topbar').insertAdjacentElement('afterend', c); }
+    const f = S.file, n = S.jobs.length;
+    c.innerHTML = '<span>File <a href="' + esc(JOR.ROOT + 'register/#ref=' + encodeURIComponent(f.ref)) + '"><b>' + esc(f.refName) + '</b> ' + esc(f.agent) + '</a>' +
+      (f.arrival ? ' · arriving ' + esc(f.arrival.split('-').reverse().join('/')) : '') + (f.pax !== '' ? ' · ' + esc(f.pax) + ' pax' : '') + '</span>' +
+      '<span class="jsp"></span>' + (n ? '<label>' + (n === 1 ? 'Its proposal' : 'Its ' + n + ' proposals') + ' <select id="jpick">' + S.jobs.map(j => '<option value="' + esc(j.id) + '">' + esc(j.name) + (j.byName ? ' — ' + esc(j.byName.split(' ')[0]) : '') + '</option>').join('') + '</select></label>' : '') +
+      '<button id="jnew" type="button">' + (n ? 'Another proposal for this file' : 'Start its proposal') + '</button>';
+    const pick = document.getElementById('jpick');
+    if (pick) { const cur = S.inside.doc().meta._tripId; if (S.jobs.some(j => j.id === cur)) pick.value = cur; pick.onchange = () => openJob(pick.value); }
+    document.getElementById('jnew').onclick = startNew;
+  }
+  async function openJob(id) {
+    let t = null;
+    /* the list is read from this computer a moment after the library arrives */
+    for (let i = 0; i < 20 && !t; i++) { t = S.inside.trips().find(x => x.id === id); if (!t) await new Promise(r => setTimeout(r, 200)); }
+    if (!t) { S.inside.toast('That proposal is not on this computer yet. Press Library › Sync now.'); return; }
+    if (S.inside.doc().meta._tripId === id) return;
+    await S.inside.flushJob();
+    await S.inside.withTripDoc(t, S.inside.useTrip);
+  }
+  function startNew() {
+    const f = S.file;
+    S.startRef = f.ref;
+    S.inside.openNew();
+    const set = (id, v) => { const e = document.getElementById(id); if (e && v !== '' && v !== undefined && v !== null) e.value = v; };
+    set('nwClient', f.agent); set('nwRef', f.refName); set('nwGroup', f.pax === '' ? '' : String(f.pax)); set('nwDate', f.arrival);
+  }
+  async function fromFile() {
+    if (!S.ref) return;
+    const r = await JOR.call('studio.file', { ref: S.ref });
+    S.file = r.file; S.jobs = r.jobs || [];
+    chip();
+    const cur = S.inside.doc().meta;
+    if (cur._ref === S.file.ref && cur._tripId) return;                 /* this file's proposal is already on the screen */
+    if (S.jobs.length) await openJob(S.jobs[0].id);
+    else startNew();
+    chip();
+  }
+  /* a job kept for a file shows on the file from then on */
+  S.kept = () => { if (S.file && S.inside.doc().meta._ref === S.file.ref) JOR.call('studio.file', { ref: S.file.ref }, { quiet: true }).then(r => { S.jobs = r.jobs || []; chip(); }).catch(() => { }); };
+})();

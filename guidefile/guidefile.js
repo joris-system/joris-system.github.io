@@ -126,15 +126,25 @@
       body: '<div class="g2">' + UI.field('Tour name', '<input class="in" name="tourName" value="' + esc(g.tourName || '') + '" placeholder="e.g. L’Essentiel de l’Irlande" data-focus>') +
         UI.field('Office contact for the guide', '<select class="in" name="guideContact">' + UI.options([['', (nameOf(g.am) || 'The account manager') + ' (account manager)']].concat(office.map(p => [p.id, p.name])), g.guideContact || '') + '</select>', 'Their name and phone show on the guide’s phone; notes from the guide go to them.') +
         UI.field('Guide', '<input class="in" name="guideName" value="' + esc(g.guideName || '') + '">') + UI.field('Guide’s mobile', '<input class="in" type="tel" name="guidePhone" value="' + esc(g.guidePhone || '') + '" placeholder="087 123 4567">') + '</div>' +
-        UI.field('A note for the guide', '<textarea class="in" name="guideNotes" placeholder="Shown on the guide’s phone, e.g. driver’s number, anything to know">' + esc(g.guideNotes || '') + '</textarea>') + '<div class="err" data-err></div>',
+        UI.field('A note for the guide', '<textarea class="in" name="guideNotes" rows="10" style="min-height:190px" placeholder="Shown on the guide’s phone. The whole guide notes can go here.">' + esc(g.guideNotes || '') + '</textarea>', '<span data-count></span>') + '<div class="err" data-err></div>',
       foot: '<button class="btn" data-x>Cancel</button><button class="btn p" data-ok>' + (make ? 'Make it' : 'Save') + '</button>',
-      on: (el, close) => el.querySelector('[data-ok]').addEventListener('click', async () => {
-        const v = n => el.querySelector('[name=' + n + ']').value.trim();
-        try {
-          await JOR.call('guide.save', { ref: g.ref, guide: { tourName: v('tourName'), guideContact: v('guideContact'), guideName: v('guideName'), guidePhone: v('guidePhone'), guideNotes: v('guideNotes') } });
-          close(); await load(g.ref); UI.toast(make ? 'Made. Add the documents, then send the guide the link.' : 'Saved.');
-        } catch (e) { el.querySelector('[data-err]').textContent = e.message; }
-      })
+      on: (el, close) => {
+        const box = el.querySelector('[name=guideNotes]'), count = el.querySelector('[data-count]'), MAX = 20000;
+        const tell = () => { const n = box.value.trim().length; count.textContent = n ? n.toLocaleString('en-IE') + ' of ' + MAX.toLocaleString('en-IE') + ' characters' + (n > MAX ? ': too long to save' : '') : 'Up to ' + MAX.toLocaleString('en-IE') + ' characters.'; count.style.color = n > MAX ? 'var(--err)' : ''; };
+        box.addEventListener('input', tell); tell();
+        el.querySelector('[data-ok]').addEventListener('click', async () => {
+          const v = n => el.querySelector('[name=' + n + ']').value.trim();
+          const note = v('guideNotes');
+          if (note.length > MAX) { el.querySelector('[data-err]').textContent = 'The note is ' + note.length.toLocaleString('en-IE') + ' characters; ' + MAX.toLocaleString('en-IE') + ' is the most it holds. Shorten it, or add the full notes as a document under Guide notes.'; return; }
+          try {
+            const r = await JOR.call('guide.save', { ref: g.ref, guide: { tourName: v('tourName'), guideContact: v('guideContact'), guideName: v('guideName'), guidePhone: v('guidePhone'), guideNotes: note } });
+            /* Never let a note be cut short without a word: what was kept is checked against what was typed. */
+            const kept = r && r.file && typeof r.file.guideNotes === 'string' ? r.file.guideNotes.length : note.length;
+            if (kept < note.length) { await load(g.ref); el.querySelector('[data-err]').textContent = 'Only the first ' + kept.toLocaleString('en-IE') + ' of ' + note.length.toLocaleString('en-IE') + ' characters were kept: the end of the note is NOT on the guide’s phone. Your full text is still in the box above. Copy it, and add it as a document under Guide notes.'; return; }
+            close(); await load(g.ref); UI.toast(make ? 'Made. Add the documents, then send the guide the link.' : 'Saved.');
+          } catch (e) { el.querySelector('[data-err]').textContent = e.message; }
+        });
+      }
     });
   }
 

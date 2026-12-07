@@ -13,8 +13,27 @@
 <style>
   .home{max-width:980px;margin:0 auto;padding:22px 18px 60px}
   .hello h1{font-family:var(--serif);font-size:28px;margin:6px 0 2px}
-  .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px;margin-top:18px}
-  .part.soon{opacity:.6;box-shadow:none}
+  .parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px;margin-top:18px}
+  .parts .part{position:relative;align-items:center;gap:12px;padding:12px 13px;min-width:0;transition:transform .12s,box-shadow .12s,border-color .12s}
+  .parts a.part:hover{transform:translateY(-2px)}
+  .parts .part .ic{width:42px;height:42px}
+  .parts .part .tx{min-width:0;flex:1}
+  .parts .part b{font-size:15px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .parts .part .tx span{font-size:12.5px;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .parts .part .n{position:absolute;top:8px;right:9px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;display:grid;place-items:center;font-style:normal;font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;background:var(--mist-2);color:var(--jor-dark)}
+  .parts .part.has b{padding-right:24px}
+  .parts .part .n:empty{display:none}
+  .parts .part .n.high{background:var(--err);color:#fff}
+  .parts .part .n.medium{background:#F6D36B;color:#4a3500}
+  .parts .part.has{border-color:var(--mist)}
+  .partsnote{font-size:12.5px;color:var(--ink-3);margin:8px 2px 0;min-height:17px}
+  @media(max-width:560px){
+    .parts{grid-template-columns:repeat(3,1fr);gap:8px}
+    .parts .part{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:12px 6px 10px}
+    .parts .part b,.parts .part.has b{font-size:12.5px;white-space:normal;overflow:visible;padding-right:0}
+    .parts .part .tx span{display:none}
+    .parts .part .n{top:6px;right:6px;font-size:12px}
+  }
   .acct{margin-top:26px;display:flex;gap:8px;flex-wrap:wrap}
   .todohead{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:22px 0 10px}
   .todohead h2,.ph2{font-family:var(--serif);font-size:21px;margin:0}
@@ -64,12 +83,12 @@
 <div id="app" class="hidden">
   <div class="home">
     <div class="hello"><h1 id="hello"></h1><div class="mini" id="role"></div></div>
+    <div class="parts" id="parts"></div>
+    <div class="partsnote" id="partsnote"></div>
     <div id="cover"></div>
-    <div class="todohead"><h2>My things to do</h2><span class="sp"></span><button class="btn sm hidden" id="give"></button><button class="btn sm" id="off"></button></div>
+    <div class="todohead"><h2>My things to do</h2><span class="sp"></span><a class="btn sm" id="ttdlink" href="ttd/">Open as a TTD sheet</a><button class="btn sm hidden" id="give"></button><button class="btn sm" id="off"></button></div>
     <div id="todo"><div class="empty">Working it out…</div></div>
     <div id="team"></div>
-    <h2 class="ph2">Every part</h2>
-    <div class="parts" id="parts"></div>
     <div class="acct">
       <button class="btn" id="chpw"></button>
       <button class="btn" id="devs"></button>
@@ -81,11 +100,11 @@
 
 <script src="core/config.js?v=77767e31"></script>
 <script src="core/brand.js?v=805730c9"></script>
-<script src="core/rules.js?v=0ae4c2cd"></script>
+<script src="core/rules.js?v=01fb0689"></script>
 <script src="core/dates.js?v=9f278441"></script>
 <script src="core/engine.js?v=7b56b70e"></script>
 <script src="core/api.js?v=2a9916a9"></script>
-<script src="core/ui.js?v=2305fdf3"></script>
-<script src="home.js?v=a950adec"></script>
+<script src="core/ui.js?v=df28b577"></script>
+<script src="home.js?v=45e02c05"></script>
 </body>
 </html>

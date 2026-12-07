@@ -139,6 +139,11 @@
         UI.field('Team', '<input class="in" name="team" value="' + esc(p.team || '') + '" placeholder="e.g. Groups & MICE">') +
         UI.field('Initials', '<input class="in" name="initials" maxlength="4" value="' + esc(p.initials || '') + '" placeholder="from the name">') + '</div>' +
         UI.field('Phone', '<input class="in" name="phone" value="' + esc(p.phone || '') + '" placeholder="shown to guides when this person is their contact">') +
+        '<div class="seesbox"><div class="mini" style="margin:10px 0 4px;font-weight:700">Also sees the TTD of</div><div class="seesgrid">' +
+        [['@reservations', 'Reservations (the team)'], ['@account', 'Account managers (the team)'], ['@accounts', 'Accounts (the team)'], ['@operations', 'Operations (the team)'], ['@marketing', 'Marketing (the team)']]
+          .concat(list.filter(x => x.status === 'active' && x.id !== p.id).sort((a, b) => a.name.localeCompare(b.name)).map(x => [x.id, x.name]))
+          .map(o => '<label class="chk"><input type="checkbox" name="sees" value="' + esc(o[0]) + '"' + (String(p.sees || '').split(',').indexOf(o[0]) >= 0 ? ' checked' : '') + '> ' + esc(o[1]) + '</label>').join('') +
+        '</div><p class="mini" style="margin:4px 0 0">Everyone sees their own TTD, and management see everyone’s. Tick whose else this person should be able to open.</p></div>' +
         '<label class="chk"><input type="checkbox" name="admin"' + (p.admin === 'yes' ? ' checked' : '') + '> Admin — can add people and reset logins</label>' +
         (me.owner === 'yes' ? '<label class="chk"><input type="checkbox" name="finance"' + (p.finance === 'yes' ? ' checked' : '') + '> Sees the finance dashboard — every figure in the business (management only)</label>' +
           '<label class="chk"><input type="checkbox" name="owner"' + (p.owner === 'yes' ? ' checked' : '') + '> Owner — the only people who can give the finance dashboard, make another owner, take everything out as a workbook, or change an owner’s login</label>'
@@ -148,7 +153,7 @@
       on: (el, close) => el.querySelector('[data-ok]').addEventListener('click', async () => {
         const v = n => el.querySelector('[name=' + n + ']').value.trim();
         try {
-          const r = await JOR.call('people.save', { person: { id: p.id, name: v('name'), email: v('email'), role: v('role'), team: v('team'), initials: v('initials'), phone: v('phone'), admin: el.querySelector('[name=admin]').checked ? 'yes' : '', finance: (el.querySelector('[name=finance]') || {}).checked ? 'yes' : '', owner: (el.querySelector('[name=owner]') || {}).checked ? 'yes' : '' } });
+          const r = await JOR.call('people.save', { person: { id: p.id, name: v('name'), email: v('email'), role: v('role'), team: v('team'), initials: v('initials'), phone: v('phone'), admin: el.querySelector('[name=admin]').checked ? 'yes' : '', finance: (el.querySelector('[name=finance]') || {}).checked ? 'yes' : '', owner: (el.querySelector('[name=owner]') || {}).checked ? 'yes' : '', sees: [...el.querySelectorAll('[name=sees]:checked')].map(x => x.value) } });
           close();
           if (r.code) showCode(Object.assign({ email: v('email') }, r.person), r.code); else UI.toast('Saved.');
           people();
@@ -259,8 +264,10 @@
       ['The office', ['open', 'close', 'firstNumber', 'ratesMonth', 'closed']], ['Emails and Ask JORIS', ['emails', 'reminders', 'siteUrl', 'askJoris']]];
     $('#view').innerHTML = '<div class="card pad">' + groups.map(g => '<h3>' + esc(g[0]) + '</h3><div class="g3">' + g[1].map(one).join('') + '</div>').join('') +
       '<p class="mini">Work never goes to a shared list: it goes to the person named here, and when they are off, to whoever covers them.</p><div class="acts"><button class="btn p" id="ss">Save</button></div><div class="err" id="se"></div></div>' +
-      (me.perms['door.manage'] ? '<div class="card pad" style="margin-top:14px" id="doorcard"></div>' : '');
-    if (me.perms['door.manage']) doorCard();
+      (me.perms['door.manage'] ? '<div class="card pad" style="margin-top:14px" id="doorcard"></div><div class="card pad" style="margin-top:14px" id="showscard"></div>' : '') +
+      '<div class="card pad" style="margin-top:14px" id="studiocard"></div>';
+    if (me.perms['door.manage']) { doorCard(); showsCard(); }
+    studioCard();
     $('#ss').addEventListener('click', async () => {
       const out = {};
       $('#view').querySelectorAll('[name]').forEach(i => { out[i.name] = i.value.trim(); });
@@ -292,6 +299,62 @@
     $('#dset').addEventListener('click', () => { const v = $('#dc').value.trim(); if (!v) { $('#de').textContent = 'Type the door code first.'; return; } save(v); });
     const off = $('#doff');
     if (off) off.addEventListener('click', async () => { if (await UI.confirm('Take the door away?', 'The sign-in page will show to anyone who opens the link. Signing in still needs a password, and a code by email on a new computer.', 'Take it away', true)) save(''); });
+  }
+
+  /* Trade Shows: the code the two apps share, so the people met at shows come into the contacts. An owner's to set. */
+  /* ── The Studio's library: JOR's days, extras, photographs and marks, brought in once and kept on the server ── */
+  async function studioCard(note) {
+    const el = $('#studiocard');
+    if (!el) return;
+    const NAMES = { marks: 'The JOR marks and cover', core: 'Places and starting itineraries', photos: 'Photographs', extras: 'Optional extras', film: 'The opening film', archive: 'JOR’s past days' };
+    let d;
+    try { d = await JOR.call('studio.packs'); } catch (e) { el.innerHTML = '<h3>' + I('map', 'sm') + 'Studio library</h3><p class="mini">' + esc(e.message) + '</p>'; return; }
+    const have = {}; d.packs.forEach(p => { have[p.name] = p; });
+    const missing = d.wanted.filter(n => !have[n]);
+    el.innerHTML = '<h3>' + I('map', 'sm') + 'Studio library</h3>' +
+      '<p class="mini" style="margin:0 0 10px">The Studio starts from JOR’s own days, extras, photographs and marks. They are kept here, behind the sign-in, and never in the pages. ' +
+      'Bring them in once: press the button and choose all six files named <b>studio-library-…</b>. Bring a file in again whenever the library has been rebuilt.</p>' +
+      '<div class="tw"><table class="t"><thead><tr><th>Part</th><th>In JORIS</th><th class="num">Size</th></tr></thead><tbody>' +
+      d.wanted.map(n => '<tr data-pack="' + esc(n) + '"><td><b>' + esc(NAMES[n] || n) + '</b></td><td>' + (have[n] ? 'Brought in ' + esc(UI.when(have[n].at)) : '<span class="late">Not yet</span>') + '</td><td class="num">' + (have[n] ? (have[n].size / 1048576).toFixed(1) + ' MB' : '') + '</td></tr>').join('') +
+      '</tbody></table></div>' + (missing.length ? '<div class="warnbox">The Studio will not open for anyone until the first four are in.</div>' : '<div class="okbox">All six are in. The Studio is ready.</div>') +
+      '<div class="acts"><button class="btn p" id="stpick">Choose the library files…</button><input type="file" id="stfiles" accept=".json,application/json" multiple class="hidden"></div><div class="mini" id="stsay">' + esc(note || '') + '</div><div class="err" id="sterr"></div>';
+    $('#stpick').addEventListener('click', () => $('#stfiles').click());
+    $('#stfiles').addEventListener('change', async e => {
+      const files = [...e.target.files];
+      if (!files.length) return;
+      const say = t => { $('#stsay').textContent = t; };
+      $('#stpick').disabled = true; $('#sterr').textContent = '';
+      let done = 0;
+      try {
+        for (const f of files) {
+          const text = await f.text();
+          const m = /^\{"pack":"([a-z]+)"/.exec(text.slice(0, 40));
+          if (!m || d.wanted.indexOf(m[1]) < 0) throw new Error(f.name + ' is not one of the Studio library files.');
+          say('Bringing in ' + (NAMES[m[1]] || m[1]).toLowerCase() + ' (' + (text.length / 1048576).toFixed(1) + ' MB), ' + (done + 1) + ' of ' + files.length + '. Keep this page open…');
+          await JOR.call('studio.packPut', { name: m[1], text: text });
+          done++;
+        }
+        UI.toast(done === 1 ? 'Brought in.' : done + ' brought in.');
+        studioCard(done + (done === 1 ? ' file' : ' files') + ' brought in just now.');
+      } catch (x) { await studioCard(done ? done + ' brought in before it stopped.' : ''); $('#sterr').textContent = x.message; }
+    });
+  }
+
+  async function showsCard() {
+    const el = $('#showscard');
+    if (!el) return;
+    let d;
+    try { d = await JOR.call('shows.get'); } catch (e) { el.innerHTML = '<h3>' + I('link', 'sm') + 'Trade Shows</h3><p class="mini">' + esc(e.message) + '</p>'; return; }
+    el.innerHTML = '<h3>' + I('link', 'sm') + 'Trade Shows</h3>' +
+      '<p class="mini" style="margin:0 0 10px">The people met at trade shows come into Agents &amp; contacts under their company, marked with the show, and Trade Shows is told which of those companies have sent a request since. ' +
+      'To link the two: in Trade Shows, open Admin › JORIS, put in this JORIS’s server link and press Link. It shows a code once. Paste that code here.</p>' +
+      (d.on ? '<div class="okbox">Linked.' + (d.last ? ' Last came in ' + esc(UI.when(d.last.when)) + ': ' + esc(d.last.detail) + '.' : ' Nothing has come in yet.') + '</div>' : '<div class="warnbox">Not linked: nothing comes in from Trade Shows.</div>') +
+      '<div class="g2" style="margin-top:10px">' + UI.field(d.on ? 'A new code from Trade Shows' : 'The code from Trade Shows', '<input class="in" id="sc" autocomplete="off" spellcheck="false">') + '</div>' +
+      '<div class="acts"><button class="btn p" id="sset">' + (d.on ? 'Link again' : 'Link') + '</button>' + (d.on ? '<button class="btn dngr" id="soff">Take the link away</button>' : '') + '</div><div class="err" id="she"></div>';
+    const save = async code => { $('#she').textContent = ''; try { const r = await JOR.call('shows.set', { code: code }); UI.toast(r.on ? 'Linked. Now press “Link with JORIS now” in Trade Shows.' : 'The link is gone.', 6000); showsCard(); } catch (e) { $('#she').textContent = e.message; } };
+    $('#sset').addEventListener('click', () => { const v = $('#sc').value.trim(); if (!v) { $('#she').textContent = 'Paste the code first.'; return; } save(v); });
+    const off = $('#soff');
+    if (off) off.addEventListener('click', async () => { if (await UI.confirm('Take the link away?', 'Nothing more comes in from Trade Shows until it is linked again. The contacts already in JORIS stay.', 'Take it away', true)) save(''); });
   }
 
   /* ══ JOR's history: the RFP window, the OPS file, the quotes window ══

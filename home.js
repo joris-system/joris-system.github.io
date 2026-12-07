@@ -79,7 +79,7 @@
   });
   $('#pw2').addEventListener('keydown', e => { if (e.key === 'Enter') $('#go2').click(); });
 
-  /* ── Home: my things to do, then every part ── */
+  /* ── Home: every part as a tile with what is waiting in it, then my things to do ── */
   let me = null, people = [];
   const nameOf = id => (people.find(p => p.id === id) || {}).name || '';
   const GROUPS = [['critical', 'Urgent'], ['high', 'Today'], ['medium', 'Soon'], ['low', 'When you can']];
@@ -98,8 +98,29 @@
       (x.due ? esc(x.due < UI.D.today() ? 'was due ' + UI.nice(x.due) : x.due === UI.D.today() ? 'today' : UI.nice(x.due)) : '') + (x.money ? '<div><b>' + esc(UI.euro(x.money)) + '</b></div>' : '') +
       (x.task ? '<div><button class="btn sm" data-taskdone="' + esc(x.task) + '">Done</button></div>' : '') + '</span></a>';
   }
+  /* A few words under each tile’s name; the full line is the tile’s tooltip. */
+  const SHORT = { 'ttd/': 'Your list as a TTD', 'register/': 'RFPs and follow-ups', 'reservations/': 'Requests, the pink sheet', 'studio/': 'Itineraries and proposals', 'costing/': 'The standard costing', 'money/': 'Deposits, payments, bills',
+    'rates/': 'Hotels, visits, coaches', 'contacts/': 'Agents and their terms', 'guidefile/': 'On the guide’s phone', 'complaints/': 'Forms, QR codes, replies', 'finance/': 'Sales, margin, cash',
+    'register/#dashboard': 'Turnaround, workloads', 'admin/': 'Logins, roles, settings', 'admin/#log': 'Every change and sign-in' };
+  function tileHtml(p) {
+    return '<a class="part" href="' + esc(p.href) + '" data-tile="' + esc(p.href) + '" title="' + esc(p.s) + '"><span class="ic">' + I(p.icon, 'lg') + '</span><div class="tx"><b>' + esc(p.t) + '</b><span>' + esc(SHORT[p.href] || p.s) + '</span></div><i class="n"></i></a>';
+  }
+  /* On each tile, how many of my things to do are in that part, coloured by the most pressing one. The TTD tile carries them all. */
+  function paintCounts(items) {
+    const by = {};
+    const add = (k, x) => { const c = by[k] = by[k] || { n: 0, high: 0, medium: 0 }; c.n++; if (x.sev === 'critical' || x.sev === 'high') c.high++; else if (x.sev === 'medium') c.medium++; };
+    items.forEach(x => { add('ttd/', x); if (x.part && x.part !== 'home') add(x.part + '/', x); });
+    document.querySelectorAll('#parts [data-tile]').forEach(a => {
+      const c = by[a.dataset.tile], n = a.querySelector('.n'), p = UI.PARTS.find(x => x.href === a.dataset.tile) || {};
+      n.textContent = c ? c.n : ''; n.className = 'n' + (c ? c.high ? ' high' : c.medium ? ' medium' : '' : '');
+      a.classList.toggle('has', !!c);
+      a.title = (p.s || '') + (c ? ' — ' + (a.dataset.tile === 'ttd/' ? c.n + (c.n === 1 ? ' thing' : ' things') + ' to do in all' : c.n + ' waiting on you here') + (c.high ? ', ' + c.high + ' for today' : '') : '');
+    });
+    const high = items.filter(x => x.sev === 'critical' || x.sev === 'high').length;
+    $('#partsnote').textContent = items.length ? 'The number on a part is how many of your things to do are in it.' + (high ? ' Red means one of them is for today.' : '') : '';
+  }
   function listHtml(items) {
-    if (!items.length) return '<div class="card pad empty">Nothing waiting on you. Everything else is in the parts below.</div>';
+    if (!items.length) return '<div class="card pad empty">Nothing waiting on you. Everything else is in the parts above.</div>';
     return GROUPS.map(g => { const l = items.filter(x => x.sev === g[0]); return l.length ? '<div class="grp">' + g[1] + ' · ' + l.length + '</div><div class="todo">' + l.map(itemHtml).join('') + '</div>' : ''; }).join('');
   }
 
@@ -116,7 +137,7 @@
     const hour = new Date().getHours();
     $('#hello').textContent = (hour < 12 ? 'Good morning, ' : hour < 18 ? 'Good afternoon, ' : 'Good evening, ') + me.name.split(' ')[0];
     $('#role').textContent = (RU.ROLES[me.role] || me.role) + (me.owner === 'yes' ? ' · owner' : me.admin === 'yes' ? ' · admin' : '') + (me.team ? ' · ' + me.team : '');
-    $('#parts').innerHTML = UI.partsFor(me).filter(p => p.href).map(p => '<a class="part" href="' + esc(p.href) + '"><span class="ic">' + I(p.icon, 'lg') + '</span><div><b>' + esc(p.t) + '</b><span>' + esc(p.s) + '</span></div></a>').join('');
+    $('#parts').innerHTML = UI.partsFor(me).filter(p => p.href).map(tileHtml).join('');
     $('#chpw').innerHTML = I('key', 'sm') + 'Change my password';
     $('#everywhere').innerHTML = I('out', 'sm') + 'Sign out on every computer';
     $('#devs').innerHTML = I('lock', 'sm') + 'My computers and phones';
@@ -143,6 +164,7 @@
     const ec = $('#endcover');
     if (ec) ec.addEventListener('click', async e => { e.preventDefault(); try { await JOR.call('cover.set', { coverBy: '' }); UI.toast('Welcome back.'); todo(); } catch (x) { UI.toast(x.message); } });
     $('#todo').innerHTML = listHtml(r.items);
+    paintCounts(r.items);
   }
   let teamSeen = null;
   async function team(first) {

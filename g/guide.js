@@ -194,7 +194,11 @@
       return list.length ? '<h2>' + esc(c) + '<span class="mini">' + list.length + '</span></h2><div class="list">' + list.map(docRow).join('') + '</div>' : '';
     }).join('') : '<div class="card blank">The office hasn’t added any documents yet. They’ll appear here, and save to this phone, as soon as they do.</div>';
 
-    $('#notes').innerHTML = g.notes ? '<h2>From the office</h2><div class="card notes">' + esc(g.notes) + '</div>' : '';
+    const longNote = g.notes && (g.notes.length > 700 || g.notes.split('\n').length > 12);
+    $('#notes').innerHTML = g.notes ? '<h2>From the office</h2><div class="card notes' + (longNote ? ' folded' : '') + '">' + esc(g.notes) + '</div>' +
+      (longNote ? '<button class="btn sm" id="noteall" style="margin-top:8px">Show the whole note</button>' : '') : '';
+    const na = $('#noteall');
+    if (na) na.addEventListener('click', () => { const c = document.querySelector('#notes .notes'); const open = c.classList.toggle('folded'); na.textContent = open ? 'Show the whole note' : 'Show less'; });
 
     const tel = g.contactPhone ? GF.intl(g.contactPhone) : '';
     $('#contact').innerHTML = '<h3>' + esc(g.contact || 'The JOR office') + '</h3>' +

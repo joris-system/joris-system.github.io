@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#00A66E">
+<title>TTD — JORIS</title>
+<link rel="icon" href="../core/icon-192.png">
+<link rel="stylesheet" href="../core/style.css?v=56cf0238">
+<style>
+  .tbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+  .tbar .sp{flex:1}
+  .tbar select.in{width:auto;min-width:220px;font-weight:700}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font:600 13px var(--sans);color:var(--ink-2);cursor:pointer}
+  .chips button.on{background:var(--jor);border-color:var(--jor);color:#fff}
+  .chips b{margin-left:4px}
+  table.ttd{min-width:1040px}
+  table.ttd td{vertical-align:top;padding:8px 8px}
+  table.ttd th{white-space:normal;line-height:1.25;padding:8px 8px;vertical-align:bottom}
+  table.ttd th.c,table.ttd th.num{max-width:76px}
+  table.ttd .c{text-align:center}
+  table.ttd tr.on td{background:#f3fbf7}
+  .pr{border:1px solid var(--line);border-radius:99px;font:700 13px var(--sans);padding:4px 6px 4px 10px;min-height:32px;background:#fff;cursor:pointer}
+  .pr.p1{background:var(--mist);border-color:var(--jor);color:var(--jor-dark)}
+  .pr.p2{background:var(--warn-bg);border-color:#e6c98f;color:var(--warn)}
+  .pr.p3{background:#eef1f0;border-color:var(--line);color:var(--ink-2)}
+  .pr.auto{font-weight:600;border-style:dashed}
+  .tick{width:22px;height:22px;accent-color:var(--jor);cursor:pointer}
+  .dt{border:1px solid var(--line);border-radius:8px;padding:5px 4px;font:500 13px var(--sans);min-height:32px;background:#fff;width:126px}
+  .dt.late{border-color:var(--err);color:var(--err)}
+  .dt.mine{font-weight:700}
+  .what{min-width:200px;max-width:280px}
+  .what a{font-weight:700;color:var(--ink);text-decoration:none}
+  .what a:hover{text-decoration:underline}
+  .what span{display:block;font-size:12.5px;color:var(--ink-3);margin-top:2px}
+  .what .acts{margin:6px 0 0;display:flex;gap:6px}
+  .cm{width:100%;min-width:230px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:400 13.5px/1.35 var(--sans);resize:vertical;min-height:34px;background:#fff}
+  .cm:focus,.dt:focus,.pr:focus{outline:2px solid var(--jor);outline-offset:-1px}
+  .cm.saved{border-color:var(--jor)}
+  .onfile{display:block;font-size:12px;color:var(--ink-3);margin-top:4px;max-width:340px}
+  .days{font-variant-numeric:tabular-nums;font-weight:700}
+  .whoc{white-space:nowrap;font-weight:700}
+  .hint{font-size:12.5px;color:var(--ink-3);margin:10px 2px 0}
+  /* The printed sheet */
+  .ttdp{font-family:var(--sans);color:#13251E}
+  .ttdp h2{font-family:var(--serif);font-size:15pt;margin:0 0 1mm}
+  .ttdp p{font-size:9pt;margin:0 0 3mm;color:#41564D}
+  .ttdp table{width:100%;border-collapse:collapse;font-size:8.5pt}
+  .ttdp th,.ttdp td{border:0.3mm solid #9fb3aa;padding:1.2mm 1.6mm;text-align:left;vertical-align:top}
+  .ttdp th{background:#E8F3EE}
+  @media (max-width:760px){.tbar select.in{flex:1;min-width:0}}
+</style>
+<script src="../core/door.js?v=4759b0df"></script>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <div><h2 class="ph">Things to do — the TTD</h2><p class="sub">Your TTD sheet. JORIS fills in the dates, the days, the client and the date of travel. You give the priority, what you are on today, and a comment.</p></div>
+  </div>
+  <div class="tbar">
+    <select class="in" id="who" aria-label="Whose TTD"></select>
+    <div class="chips" id="chips"></div><span class="sp"></span>
+    <button class="btn" id="pr"></button><button class="btn" id="xl"></button><button class="btn p" id="add"></button>
+  </div>
+  <div id="view"><div class="empty">Working it out…</div></div>
+  <p class="hint" id="hint"></p>
+</div>
+
+<script src="../core/config.js?v=77767e31"></script>
+<script src="../core/brand.js?v=805730c9"></script>
+<script src="../core/rules.js?v=01fb0689"></script>
+<script src="../core/dates.js?v=9f278441"></script>
+<script src="../core/sheet.js?v=e88c05fb"></script>
+<script src="../core/api.js?v=2a9916a9"></script>
+<script src="../core/ui.js?v=df28b577"></script>
+<script src="ttd.js?v=1ac7fcdf"></script>
+</body>
+</html>
