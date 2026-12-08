@@ -127,7 +127,32 @@
     return true;
   }
   const setIn = (id, v) => { const e = document.getElementById(id); if (e && v !== '' && v !== undefined && v !== null) e.value = v; };
-  function fill(f) { setIn('nwClient', f.agent); setIn('nwRef', f.ref); setIn('nwGroup', f.pax === '' ? '' : String(f.pax)); setIn('nwDate', f.arrival); }
+  /* The file's kind of trip in the Studio's own words; a French agent's proposal is written in French. */
+  const KIND = { Leisure: 'touring', ARTI: 'touring', Golf: 'golf', Rugby: 'rugby', MICE: 'mice', Pilgrimage: 'religious', 'FAM trip': 'other', Other: 'other' };
+  /* The file's account manager is the consultant. The Studio keeps its own list of people on this computer:
+     someone already in it (by name or email) is chosen; someone new is added with what JORIS holds. */
+  function consultant(am) {
+    const sel = document.getElementById('nwWho');
+    if (!sel || !am || !String(am.name || '').trim()) return;
+    const name = String(am.name).trim(), key = name.toLowerCase(), mail = String(am.email || '').trim().toLowerCase();
+    let team;
+    try { team = JSON.parse(localStorage.getItem('jor.studio.team') || '[]'); } catch (e) { team = []; }
+    if (!Array.isArray(team)) team = [];
+    let p = team.find(x => String(x.name || '').trim().toLowerCase() === key || (mail && String(x.email || '').trim().toLowerCase() === mail));
+    if (!p) {
+      p = { id: 'joris-' + key.replace(/[^a-z0-9]+/g, '-'), name: name, role: 'Account manager', email: am.email || '', phone: am.phone || '', photo: '' };
+      team.push(p);
+      try { localStorage.setItem('jor.studio.team', JSON.stringify(team)); } catch (e) { return; }
+    }
+    if (![...sel.options].some(o => o.value === p.id)) { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name + (p.role ? ' \u2014 ' + p.role : ''); sel.appendChild(o); }
+    sel.value = p.id;
+  }
+  function fill(f) {
+    setIn('nwClient', f.agent); setIn('nwRef', f.ref); setIn('nwGroup', f.pax === '' ? '' : String(f.pax)); setIn('nwDate', f.arrival);
+    if (KIND[f.type]) setIn('nwType', KIND[f.type]);
+    if (f.country === 'FR') setIn('nwLang', 'fr');
+    consultant(f.am);
+  }
   function startNew() {
     const f = S.file;
     S.startRef = f.ref;
@@ -161,7 +186,7 @@
     if (html === undefined) {
       const f = S.file;
       html = S.startRef && f && f.ref === S.startRef ? 'File <b>' + esc(f.refName) + '</b> ' + esc(f.agent) + '. This proposal will be kept on that file.'
-        : 'Type a file’s reference and its client, first day and group size fill in.';
+        : 'Type a file’s reference and its client, kind of trip, first day, group size and consultant fill in.';
     }
     note.innerHTML = html; note.style.color = bad ? '#A8410B' : '#4A5F58';
   }

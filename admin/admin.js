@@ -264,9 +264,9 @@
       ['The office', ['open', 'close', 'firstNumber', 'ratesMonth', 'closed']], ['Emails and Ask JORIS', ['emails', 'reminders', 'siteUrl', 'askJoris']]];
     $('#view').innerHTML = '<div class="card pad">' + groups.map(g => '<h3>' + esc(g[0]) + '</h3><div class="g3">' + g[1].map(one).join('') + '</div>').join('') +
       '<p class="mini">Work never goes to a shared list: it goes to the person named here, and when they are off, to whoever covers them.</p><div class="acts"><button class="btn p" id="ss">Save</button></div><div class="err" id="se"></div></div>' +
-      (me.perms['door.manage'] ? '<div class="card pad" style="margin-top:14px" id="doorcard"></div><div class="card pad" style="margin-top:14px" id="showscard"></div>' : '') +
+      (me.perms['door.manage'] ? '<div class="card pad" style="margin-top:14px" id="doorcard"></div><div class="card pad" style="margin-top:14px" id="showscard"></div><div class="card pad" style="margin-top:14px" id="askcard"></div>' : '') +
       '<div class="card pad" style="margin-top:14px" id="studiocard"></div>';
-    if (me.perms['door.manage']) { doorCard(); showsCard(); }
+    if (me.perms['door.manage']) { doorCard(); showsCard(); askCard(); }
     studioCard();
     $('#ss').addEventListener('click', async () => {
       const out = {};
@@ -338,6 +338,33 @@
         studioCard(done + (done === 1 ? ' file' : ' files') + ' brought in just now.');
       } catch (x) { await studioCard(done ? done + ' brought in before it stopped.' : ''); $('#sterr').textContent = x.message; }
     });
+  }
+
+  /* Ask JORIS's Gemini key: an owner's to put in. It is tried on Google before it is kept, and never comes back to this page. */
+  async function askCard(note) {
+    const el = $('#askcard');
+    if (!el) return;
+    let d;
+    try { d = await JOR.call('ask.get'); } catch (e) { el.innerHTML = '<h3>' + I('key', 'sm') + 'Ask JORIS</h3><p class="mini">' + esc(e.message) + '</p>'; return; }
+    el.innerHTML = '<h3>' + I('key', 'sm') + 'Ask JORIS</h3>' +
+      '<p class="mini" style="margin:0 0 10px">Ask JORIS is the help box on every page. With a Gemini key from Google it answers in its own words. Without one it shows the matching part of the guide. ' +
+      'Only the question goes to Google, with emails, phone numbers and amounts taken out. Nothing from the records goes.</p>' +
+      (!d.on ? '<div class="warnbox">No key is in: Ask JORIS answers from the guide only.</div>'
+        : d.works ? '<div class="okbox">A key is in and Google accepts it. Answers come from <b>' + esc(d.model) + '</b>.</div>'
+        : '<div class="warnbox">A key is in, but Google is not accepting it just now. Ask JORIS answers from the guide until it does. If it stays like this, put in a new key.</div>') +
+      (d.off ? '<div class="warnbox" style="margin-top:8px">Ask JORIS is switched off under “Emails and Ask JORIS” above.</div>' : '') +
+      (note ? '<p class="mini" style="margin:8px 0 0">' + esc(note) + '</p>' : '') +
+      '<div class="g2" style="margin-top:10px">' + UI.field(d.on ? 'A new Gemini key' : 'The Gemini key', '<input class="in" id="ak" type="password" autocomplete="off" spellcheck="false">', 'From aistudio.google.com/api-keys › Create API key. It starts AQ. or AIza. It is kept on the server and never shown again.') + '</div>' +
+      '<div class="acts"><button class="btn p" id="aset">' + (d.on ? 'Change the key' : 'Put the key in') + '</button>' + (d.on ? '<button class="btn dngr" id="aoff">Take the key away</button>' : '') + '</div><div class="err" id="ae"></div>';
+    const save = async key => {
+      $('#ae').textContent = '';
+      const b = $('#aset'); b.disabled = true;
+      try { const r = await JOR.call('ask.set', { key: key }); UI.toast(r.on ? 'The key is in. Answers come from ' + r.model + '.' : 'The key is gone.', 6000); askCard(); }
+      catch (e) { $('#ae').textContent = e.message; b.disabled = false; }
+    };
+    $('#aset').addEventListener('click', () => { const v = $('#ak').value.trim(); if (!v) { $('#ae').textContent = 'Paste the key first.'; return; } save(v); });
+    const off = $('#aoff');
+    if (off) off.addEventListener('click', async () => { if (await UI.confirm('Take the key away?', 'Ask JORIS will answer from the guide only until a key is put in again.', 'Take it away', true)) save(''); });
   }
 
   async function showsCard() {

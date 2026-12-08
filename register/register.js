@@ -460,10 +460,10 @@
   /* Maude's "Important" box: flights, the tour leader, pre and post nights, transfers, a driver booked out, extras. */
   const IMP = [['pre', 'Pre night — driver or guide', ['date', 'hotel', 'name']], ['post', 'Post night — driver or guide', ['date', 'hotel', 'name']],
     ['guestPre', 'Pre night — guests', ['date', 'hotel', 'rooms', 'name']], ['guestPost', 'Post night — guests', ['date', 'hotel', 'rooms', 'name']],
-    ['transferPre', 'Transfer — pre night', ['date', 'from', 'to', 'name', 'coach', 'driver']], ['transferPost', 'Transfer — post night', ['date', 'from', 'to', 'name', 'coach', 'driver']],
+    ['transferPre', 'Transfer — pre night', ['date', 'time', 'from', 'to', 'name', 'coach', 'driver']], ['transferPost', 'Transfer — post night', ['date', 'time', 'from', 'to', 'name', 'coach', 'driver']],
     ['bookedOut', 'Driver booked out', ['date', 'hotel', 'full', 'amount', 'name']]];
-  const IMPF = { date: 'Date', hotel: 'Hotel', name: 'Name', rooms: 'Rooms', from: 'From', to: 'To', coach: 'Coach company', driver: 'Driver’s name and phone', full: 'Full amount', amount: 'Amount' };
-  const impLine = (v, fields) => fields.filter(k => v[k]).map(k => (k === 'date' ? UI.nice(v[k], true) : k === 'full' ? 'full amount ' + v[k] : k === 'name' || k === 'hotel' ? v[k] : IMPF[k].toLowerCase() + ' ' + v[k])).join(' · ');
+  const IMPF = { date: 'Date', time: 'Time', hotel: 'Hotel', name: 'Name', rooms: 'Rooms', from: 'From', to: 'To', coach: 'Coach company', driver: 'Driver’s name and phone', full: 'Full amount', amount: 'Amount' };
+  const impLine = (v, fields) => fields.filter(k => v[k]).map(k => (k === 'date' ? UI.nice(v[k], true) : k === 'time' ? 'at ' + v[k] : k === 'full' ? 'full amount ' + v[k] : k === 'name' || k === 'hotel' ? v[k] : IMPF[k].toLowerCase() + ' ' + v[k])).join(' · ');
   function importantHtml(f, r) {
     const im = f.important || {}, fl = (r && r.flights) || [];
     const rows = [['Flights', fl.length ? fl.map(x => (x.dir === 'arr' ? 'Arrives ' : 'Leaves ') + x.flight + ' ' + x.route + ' ' + UI.nice(x.date, true) + ' ' + x.time).join(' · ') : 'none in yet — paste them under Flights'],
@@ -478,6 +478,7 @@
     UI.dialog({
       title: 'Important — ' + f.ref, wide: true,
       body: IMP.map(x => '<p class="mini" style="margin:10px 0 4px"><b>' + esc(x[1]) + '</b></p><div class="g3">' + x[2].map(k => UI.field(IMPF[k], k === 'date' ? '<input class="in" type="date" name="' + x[0] + '.' + k + '" value="' + esc((im[x[0]] || {})[k] || '') + '">'
+        : k === 'time' ? '<input class="in" type="time" name="' + x[0] + '.' + k + '" value="' + esc((im[x[0]] || {})[k] || '') + '">'
         : k === 'full' ? '<select class="in" name="' + x[0] + '.' + k + '">' + UI.options([['', '—'], ['yes', 'Yes'], ['no', 'No']], (im[x[0]] || {})[k] || '') + '</select>'
           : '<input class="in" name="' + x[0] + '.' + k + '" value="' + esc((im[x[0]] || {})[k] || '') + '">')).join('') + '</div>').join('') +
         '<div class="g3" style="margin-top:12px">' + UI.field('Headsets', yn('headset')) + UI.field('Drinks', yn('drinks')) + UI.field('Porterage', yn('porterage')) + '</div>' +
