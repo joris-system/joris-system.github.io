@@ -31,7 +31,8 @@
     'register.edit':      { management: 1, reservations: 1, account: 'own' },
     'register.assign':    { management: 1 },
     'register.status':    { management: 1, account: 'own' },
-    /* Marketing tick only "Contact on HubSpot" (Iain, 14 Oct: Giovanna, as the request comes in);
+    /* Marketing have no tick of their own now: "Contact on HubSpot" came off the list on 8 Dec 2026 (Dave: not needed;
+       every RFP's contact goes into JORIS's own contacts by itself);
        operations only the operations list — coach, guide, lunches and visits (the OPS file's columns). */
     'register.checklist': { management: 1, reservations: 1, account: 'own', marketing: 1, operations: 1 },
     'register.note':      { management: 1, account: 1, reservations: 1, accounts: 1, operations: 1, marketing: 1 },
@@ -136,7 +137,6 @@
   /* Before a file is confirmed: the register's own checklist. */
   const OFFICE = [
     { k: 'tourplan', t: 'Entered on Tourplan' },
-    { k: 'hubspot', t: 'Contact on HubSpot', marketing: true },
     { k: 'folder', t: 'File folder made' },
     { k: 'call', t: 'Client called', newOnly: true }
   ];

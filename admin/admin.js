@@ -258,7 +258,7 @@
       ? '<div style="grid-column:1/-1">' + UI.field(r.defs[k].t, input(k, r.defs[k], r.settings[k]), 'Bank holidays are in already — all ten, with a day in lieu when one falls at a weekend. Add the office’s own, like Christmas week. Follow-ups, chases and payment dates skip them.') + '</div>'
       : r.defs[k].kind === 'codes' ? '<div style="grid-column:1/-1">' + UI.field(r.defs[k].t, input(k, r.defs[k], r.settings[k]), 'The codes from the RFP window’s Cancelled tabs (Iain’s list). Each is offered when a file is marked lost or cancelled, and named on the finance dashboard. “(old)” keeps a code for the history but out of that list.') + '</div>'
       : UI.field(r.defs[k].t, input(k, r.defs[k], r.settings[k]));
-    const groups = [['Who gets the work', ['assigner', 'resLead', 'accountsLead', 'payablesLead', 'marketingLead', 'opsLead', 'complaintsLead', 'signoff', 'priceCheck']], ['Money', ['depositPayDays', 'finalDays']],
+    const groups = [['Who gets the work', ['assigner', 'resLead', 'accountsLead', 'payablesLead', 'opsLead', 'complaintsLead', 'signoff', 'priceCheck']], ['Money', ['depositPayDays', 'finalDays']],
       ['Price checks', ['marginLow', 'marginHigh', 'similarPct', 'ratePct', 'billPct']], ['Following up', ['chaseDays', 'chaseMax']],
       ['Lost files', ['lostCodes']], ['Signing in', ['deviceCheck', 'deviceDays']],
       ['The office', ['open', 'close', 'firstNumber', 'ratesMonth', 'closed']], ['Emails and Ask JORIS', ['emails', 'reminders', 'siteUrl', 'askJoris']]];

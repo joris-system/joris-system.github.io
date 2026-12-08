@@ -154,18 +154,23 @@
   $('#view').addEventListener('click', e => { const r = e.target.closest('tr[data-ref],[data-open]'); if (r) openFile(r.dataset.ref || r.dataset.open); });
 
   /* ══ One file, in the side panel ═════════════════════════════════════ */
-  async function openFile(ref) {
-    openRef = ref;
+  /* quiet: the file is already on the screen (a tick, a note, a save). It stays there, where it was scrolled to,
+     until the fresh copy arrives — it used to blank to “Opening…” after every tick, which flashed white. */
+  async function openFile(ref, quiet) {
     const side = $('#side');
+    const keep = !!quiet && openRef === ref && !!lastFile && !!lastFile.file && lastFile.file.ref === ref && !!side.querySelector('.sb') && !side.classList.contains('hidden');
+    const top = keep ? side.querySelector('.sb').scrollTop : 0;
+    openRef = ref;
     side.classList.remove('hidden');
-    side.innerHTML = '<div class="sh"><div class="tt"><b>' + esc(ref) + '</b></div><button class="btn ghost" data-close>' + I('x') + '</button></div><div class="sb"><div class="empty">Opening…</div></div>';
+    if (!keep) side.innerHTML = '<div class="sh"><div class="tt"><b>' + esc(ref) + '</b></div><button class="btn ghost" data-close>' + I('x') + '</button></div><div class="sb"><div class="empty">Opening…</div></div>';
     let r;
     try { r = await JOR.call('register.file', { ref: ref }); }
-    catch (e) { side.querySelector('.sb').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
+    catch (e) { if (keep) UI.toast(e.message, 5000); else side.querySelector('.sb').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; return; }
     if (openRef !== ref) return;
     lastFile = r;
     history.replaceState(null, '', '#ref=' + encodeURIComponent(ref));
     paintFile(r);
+    if (keep) { const sb = side.querySelector('.sb'); if (sb) sb.scrollTop = top; }
   }
   function closeFile() { openRef = null; $('#side').classList.add('hidden'); $('#side').innerHTML = ''; if (/^#ref=/.test(location.hash)) history.replaceState(null, '', '#'); }
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && openRef && !document.querySelector('.scrim')) closeFile(); });
@@ -276,7 +281,7 @@
   /* After any change: the board and the open file, both fresh. */
   async function refresh(ref, msg) {
     /* The list and the open file are asked for together, not one after the other. */
-    const file = ref && openRef === ref ? openFile(ref) : null;
+    const file = ref && openRef === ref ? openFile(ref, true) : null;
     await load();
     if (view === 'board') board();
     if (file) await file;
