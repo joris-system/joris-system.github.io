@@ -1,8 +1,8 @@
 /* Trade Shows — opens with no signal. The page's own files are kept on the phone (the list is
    written by build.js, with each file's stamp, so a new build is fetched once and kept).
    Nothing from the server is kept here: the page keeps its data itself. */
-const V = 'b1070f7422';
-const FILES = ["./","index.html","style.css?v=56cf0238","shows.css?v=f9e2327d","config.js?v=d1924563","brand.js?v=805730c9","rules.js?v=90fd0df8","dates.js?v=9f278441","qrcode.js?v=accc1969","world.js?v=b7d6d352","ui.js?v=1343f2d0","api.js?v=c42b5940","app.js?v=2a68fac9","icon-192.png","icon-512.png","manifest.webmanifest"];
+const V = 'd6af6b2434';
+const FILES = ["./","index.html","style.css?v=56cf0238","shows.css?v=f9e2327d","config.js?v=d1924563","brand.js?v=805730c9","rules.js?v=90fd0df8","dates.js?v=9f278441","qrcode.js?v=accc1969","world.js?v=b7d6d352","ui.js?v=1343f2d0","api.js?v=c42b5940","app.js?v=1a49e2cc","icon-192.png","icon-512.png","manifest.webmanifest"];
 self.addEventListener('install', e => { e.waitUntil(caches.open('jor-shows-' + V).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== 'jor-shows-' + V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

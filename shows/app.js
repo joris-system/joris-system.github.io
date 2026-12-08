@@ -1301,7 +1301,7 @@
       UI.field(A.gemini ? 'Replace the key' : 'Paste the Gemini key', '<input class="in" id="gkey" autocomplete="off" placeholder="Paste the key (AQ.… or AIza…)">', 'Use a paid key (Google AI Studio, with billing on) so cards and notes are never used to train Google’s models.') +
       '<div class="acts"><button class="btn p" id="gset">Put the key in</button>' + (A.gemini ? '<button class="btn" id="gtest">' + I('check', 'sm') + 'Test the key</button><button class="btn" id="gread">' + (A.reading ? 'Stop reading for now' : 'Start reading again') + '</button><button class="btn dngr" id="gclear">Take the key out</button>' : '') + '</div></div>' +
       '<div class="panel"><h3>JORIS</h3><p class="sub2">' + (A.joris.url ? 'Linked. Every quarter of an hour the people met go to JORIS’s contacts, and JORIS says which companies have sent an RFP.' + (A.joris.said ? '<br>Last: ' + esc(A.joris.said) : '') : 'Not linked yet.') + '</p>' +
-      UI.field('JORIS’s web app link', '<input class="in" id="jurl" placeholder="https://script.google.com/macros/s/…/exec" value="' + esc(A.joris.url) + '">') +
+      UI.field('JORIS’s server link', '<input class="in" id="jurl" placeholder="https://…" value="' + esc(A.joris.url) + '">') +
       '<div class="acts"><button class="btn p" id="jset">' + (A.joris.url ? 'Link again (new code)' : 'Link') + '</button>' + (A.joris.url ? '<button class="btn" id="jnow">' + I('refresh', 'sm') + 'Link with JORIS now</button><button class="btn dngr" id="joff">Unlink</button>' : '') + '</div><div id="jcode"></div></div>' +
       '<div class="panel" style="grid-column:1/-1"><h3>Removed</h3>' + (A.removed.length ? '<div class="mlist">' + A.removed.map(m => '<div class="mrow" style="cursor:default"><div class="bd"><b>' + esc(m.name || m.company || '—') + '</b><div class="l2">' + esc(showOf(m.showId).name) + ' · removed ' + esc(UI.when(m.removed)) + '</div></div><button class="btn sm" data-back="' + esc(m.id) + '">Put back</button></div>').join('') + '</div>' : '<p class="sub2">Nothing removed.</p>') + '</div></div>';
     try { const q = window.qrcode(0, 'M'); q.addData(A.team); q.make(); $('#qr').innerHTML = q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); } catch (e) { $('#qr').textContent = ''; }
@@ -1340,7 +1340,7 @@
     $('#jset').onclick = async () => {
       try {
         const r = await API.call('admin.joris', { url: $('#jurl').value.trim() });
-        $('#jcode').innerHTML = '<div class="okbox" style="margin-top:10px"><b>Now in JORIS’s Apps Script project:</b> Project Settings › Script Properties › Add script property. Name <code>SHOWS_LINK</code>, value:<textarea class="in" rows="2" readonly style="margin-top:6px">' + esc(r.secret) + '</textarea>Shown only now. Then press “Link with JORIS now”.</div>';
+        $('#jcode').innerHTML = '<div class="okbox" style="margin-top:10px"><b>Now in JORIS:</b> People &amp; settings › Settings › Trade Shows. Paste this code there and press Link:<textarea class="in" rows="2" readonly style="margin-top:6px">' + esc(r.secret) + '</textarea>Shown only now. Then press “Link with JORIS now”.</div>';
       } catch (e) { UI.toast(e.message, 7000); }
     };
     const jn = $('#jnow'); if (jn) jn.onclick = async () => { jn.disabled = true; try { const r = await API.call('admin.joris', { now: true }, { wait: 120000 }); UI.toast(r.said === 'ok' ? 'Linked with JORIS.' : 'JORIS: ' + r.said, 7000); await API.sync(); } catch (e) { UI.toast(e.message, 7000); } adminView(); };
