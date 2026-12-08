@@ -186,7 +186,7 @@
     /* The rest of the file, in the other parts. */
     const pt = r.parts || {};
     const link = (perm, dir, icon, label, n) => RU.can(me, perm, f) ? '<a href="../' + dir + '/#ref=' + encodeURIComponent(f.ref) + '">' + I(icon, 'sm') + label + (n ? ' <b>' + n + '</b>' : '') + '</a>' : '';
-    h += '<div class="xlinks">' + link('res.view', 'reservations', 'bed', 'Reservations', pt.bookings) + link('studio.use', 'studio', 'map', 'Proposal in the Studio', pt.proposals) + link('costing.view', 'costing', 'calc', 'Costing', pt.costings) +
+    h += '<div class="xlinks">' + link('res.view', 'reservations', 'bed', 'Reservations', pt.bookings) + link('studio.use', 'studio', 'map', 'Proposal in the Studio', pt.proposals) + link('rooming.use', 'rooming', 'key', 'Rooming list') + link('costing.view', 'costing', 'calc', 'Costing', pt.costings) +
       link('money.view', 'money', 'euro', 'Money', pt.payments) + (f.status === 'confirmed' || f.status === 'closed' ? link('guide.office', 'guidefile', 'doc', 'Guide file', pt.guideDocs) : '') +
       (pt.complaints || f.status === 'confirmed' ? link('complaints.view', 'complaints', 'msg', 'Complaints', pt.complaints) : '') +
       '<a href="#" data-cover>' + I('print', 'sm') + 'File cover</a>' + (f.status === 'confirmed' || f.status === 'closed' ? '<a href="#" data-steps>' + I('print', 'sm') + 'Step sheets</a>' : '') + '</div>';

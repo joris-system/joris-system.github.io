@@ -306,17 +306,18 @@
   async function studioCard(note) {
     const el = $('#studiocard');
     if (!el) return;
-    const NAMES = { marks: 'The JOR marks and cover', core: 'Places and starting itineraries', photos: 'Photographs', extras: 'Optional extras', film: 'The opening film', archive: 'JOR’s past days' };
+    const NAMES = { marks: 'The JOR marks and cover', core: 'Places and starting itineraries', photos: 'Photographs', extras: 'Optional extras', film: 'The opening film', archive: 'JOR’s past days', letterhead: 'Rooming list letterhead' };
     let d;
     try { d = await JOR.call('studio.packs'); } catch (e) { el.innerHTML = '<h3>' + I('map', 'sm') + 'Studio library</h3><p class="mini">' + esc(e.message) + '</p>'; return; }
     const have = {}; d.packs.forEach(p => { have[p.name] = p; });
-    const missing = d.wanted.filter(n => !have[n]);
+    const missing = d.wanted.filter(n => !have[n]), also = d.also || [], all = d.wanted.concat(also);
     el.innerHTML = '<h3>' + I('map', 'sm') + 'Studio library</h3>' +
       '<p class="mini" style="margin:0 0 10px">The Studio starts from JOR’s own days, extras, photographs and marks. They are kept here, behind the sign-in, and never in the pages. ' +
-      'Bring them in once: press the button and choose all six files named <b>studio-library-…</b>. Bring a file in again whenever the library has been rebuilt.</p>' +
+      'Bring them in once: press the button and choose all the files named <b>studio-library-…</b>. Bring a file in again whenever the library has been rebuilt.</p>' +
       '<div class="tw"><table class="t"><thead><tr><th>Part</th><th>In JORIS</th><th class="num">Size</th></tr></thead><tbody>' +
-      d.wanted.map(n => '<tr data-pack="' + esc(n) + '"><td><b>' + esc(NAMES[n] || n) + '</b></td><td>' + (have[n] ? 'Brought in ' + esc(UI.when(have[n].at)) : '<span class="late">Not yet</span>') + '</td><td class="num">' + (have[n] ? (have[n].size / 1048576).toFixed(1) + ' MB' : '') + '</td></tr>').join('') +
+      all.map(n => '<tr data-pack="' + esc(n) + '"><td><b>' + esc(NAMES[n] || n) + '</b></td><td>' + (have[n] ? 'Brought in ' + esc(UI.when(have[n].at)) : '<span class="late">Not yet</span>') + '</td><td class="num">' + (have[n] ? (have[n].size / 1048576).toFixed(1) + ' MB' : '') + '</td></tr>').join('') +
       '</tbody></table></div>' + (missing.length ? '<div class="warnbox">The Studio will not open for anyone until the first four are in.</div>' : '<div class="okbox">All six are in. The Studio is ready.</div>') +
+      (also.some(n => !have[n]) ? '<div class="warnbox" style="margin-top:8px">The rooming list letterhead is not in yet: rooming lists come out in the plain style until it is.</div>' : '') +
       '<div class="acts"><button class="btn p" id="stpick">Choose the library files…</button><input type="file" id="stfiles" accept=".json,application/json" multiple class="hidden"></div><div class="mini" id="stsay">' + esc(note || '') + '</div><div class="err" id="sterr"></div>';
     $('#stpick').addEventListener('click', () => $('#stfiles').click());
     $('#stfiles').addEventListener('change', async e => {
@@ -329,7 +330,7 @@
         for (const f of files) {
           const text = await f.text();
           const m = /^\{"pack":"([a-z]+)"/.exec(text.slice(0, 40));
-          if (!m || d.wanted.indexOf(m[1]) < 0) throw new Error(f.name + ' is not one of the Studio library files.');
+          if (!m || all.indexOf(m[1]) < 0) throw new Error(f.name + ' is not one of the Studio library files.');
           say('Bringing in ' + (NAMES[m[1]] || m[1]).toLowerCase() + ' (' + (text.length / 1048576).toFixed(1) + ' MB), ' + (done + 1) + ' of ' + files.length + '. Keep this page open…');
           await JOR.call('studio.packPut', { name: m[1], text: text });
           done++;

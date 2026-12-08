@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en-IE" data-app="12e64b56">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://europe-west1-joris-6dc55.cloudfunctions.net; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#00A66E">
+<link rel="icon" href="../core/icon-192.png">
+<script src="../core/door.js?v=4759b0df"></script>
+<title>Rooming list — JORIS</title>
+<style>
+/* ══════════════════════════════════════════════════════════════════════
+   1. TOKENS
+   ══════════════════════════════════════════════════════════════════════ */
+:root{
+  --jor:#00A66E; --jor-dk:#00A66E; --jor-dkr:#00A66E; --jor-br:#00A66E;
+  --jor-deep:#00794F;
+  --gold:#B08D2E; --gold-lt:#D9C27E;
+  --mist:#CDE7DC; --mist-2:#E8F3EE; --mist-3:#F5FAF8;
+  --ink:#13251E; --ink-2:#41564D; --ink-3:#72877D;
+  --line:#DBE7E1; --line-2:#EDF4F1; --paper:#fff; --bg:#ECF1EF;
+  --err:#B3261E; --warn:#9A6209; --red:#EE0000;
+  --r:10px; --shadow:0 1px 2px rgba(9,40,30,.05),0 10px 28px rgba(9,40,30,.08);
+  --sans:"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --serif:Cambria,Georgia,"Times New Roman",serif;
+  --word:Aptos,"Segoe UI",Calibri,system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font-family:var(--sans);color:var(--ink);background:var(--bg);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{background:#fff;border:1px solid var(--line);border-radius:7px;padding:6px 8px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--jor-br);outline-offset:-1px;border-color:transparent}
+label.f{display:block;font-size:11.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-3);margin:0 0 4px}
+
+/* ══════════════════════════════════════════════════════════════════════
+   2. CHROME
+   ══════════════════════════════════════════════════════════════════════ */
+#app{display:flex;flex-direction:column;height:100vh;overflow:hidden}
+.topbar{display:flex;align-items:center;gap:10px;padding:0 14px;height:58px;flex:0 0 58px;
+  background:var(--jor);color:#fff;z-index:30}
+.brandmark{display:flex;align-items:center;gap:11px;white-space:nowrap}
+.brandmark .bm{background:#fff;border-radius:7px;padding:3px 7px;display:grid;place-items:center}
+.brandmark .bm img{height:28px;width:auto;display:block}
+.brandmark .bt{font-family:var(--serif);font-size:15.5px;letter-spacing:.02em;opacity:.94}
+.brandmark .bs{font-size:12.5px;opacity:.62;padding-left:11px;border-left:1px solid rgba(217,194,126,.42)}
+.spacer{flex:1}
+.tbtn{border:1px solid rgba(255,255,255,.24);background:rgba(255,255,255,.07);color:#fff;padding:7px 12px;
+  border-radius:8px;cursor:pointer;font-size:13px;font-weight:520;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.tbtn:hover{background:rgba(255,255,255,.16)}
+.tbtn:disabled{opacity:.4;cursor:not-allowed}
+.tbtn.primary{background:var(--gold);border-color:transparent;font-weight:640;color:#231B04}
+.tbtn.primary:hover:not(:disabled){background:var(--gold-lt)}
+
+.main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden}
+@media (max-width:1080px){.main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
+.pane{overflow:auto;padding:20px 22px 120px}
+.pane.right{background:#E4EDE8;border-left:1px solid var(--line)}
+
+.sechead{display:flex;align-items:baseline;gap:10px;margin:0 0 3px;flex-wrap:wrap}
+.sechead h2{margin:0;font-size:18px;font-weight:640;letter-spacing:-.015em;font-family:var(--serif)}
+.hint{color:var(--ink-3);font-size:12.5px;margin:0 0 14px;max-width:80ch}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);margin-bottom:14px}
+.card>.ch{display:flex;align-items:center;gap:9px;padding:11px 14px;border-bottom:1px solid var(--line-2);font-weight:640;font-size:13.5px}
+.card>.cb{padding:14px}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr 1fr 1fr}
+@media (max-width:640px){.g2,.g3{grid-template-columns:1fr}}
+.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;user-select:none}
+.chk input{width:16px;height:16px;accent-color:var(--jor);flex:0 0 auto}
+
+/* ══════════════════════════════════════════════════════════════════════
+   3. DROPZONE / SOURCE
+   ══════════════════════════════════════════════════════════════════════ */
+#drop{border:2px dashed var(--mist);background:var(--mist-3);border-radius:var(--r);padding:26px 18px;text-align:center;cursor:pointer;transition:.15s}
+#drop:hover,#drop.over{border-color:var(--jor-br);background:#E6F4EE}
+#drop .dt{font-weight:640;font-size:15px;margin-bottom:3px}
+#drop .ds{color:var(--ink-3);font-size:12.5px}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--mist-2);color:var(--jor-deep);border:1px solid var(--mist);
+  border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.badge.warn{background:#FFF6E2;border-color:#EBD9A8;color:var(--warn)}
+.badge.err{background:#FDECEA;border-color:#F3C6C1;color:var(--err)}
+
+/* ══════════════════════════════════════════════════════════════════════
+   4. ROOM EDITOR
+   ══════════════════════════════════════════════════════════════════════ */
+.rooms{display:flex;flex-direction:column;gap:9px}
+.room{border:1px solid var(--line);border-radius:9px;background:#fff;overflow:hidden}
+.room>.rh{display:flex;align-items:center;gap:8px;padding:7px 9px;background:var(--mist-3);border-bottom:1px solid var(--line-2)}
+.room>.rh .n{font-size:11.5px;font-weight:700;color:var(--ink-3);min-width:24px}
+.room>.rh select{width:auto;min-width:118px;font-size:12.5px;padding:4px 6px}
+.room>.rh .src{font-size:11.5px;color:var(--ink-3);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.room>.rb{padding:8px 9px;display:flex;flex-direction:column;gap:9px}
+.occ{display:grid;grid-template-columns:76px 1fr 1fr 26px;gap:6px;align-items:start}
+.occ input,.occ select{font-size:13px;padding:5px 7px}
+.occ .sub{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.occ .sub input{font-size:12.5px}
+.occ .flags{grid-column:1/-1;display:flex;gap:14px;font-size:12px;color:var(--ink-3);margin-top:-2px}
+.ic{border:1px solid var(--line);background:#fff;border-radius:6px;width:26px;height:28px;cursor:pointer;color:var(--ink-3);
+  display:grid;place-items:center;font-size:15px;line-height:1;padding:0}
+.ic:hover{background:#FDECEA;color:var(--err);border-color:#F3C6C1}
+.lbtn{border:1px dashed var(--line);background:#fff;border-radius:7px;padding:5px 9px;font-size:12.5px;cursor:pointer;color:var(--ink-2);width:auto}
+.lbtn:hover{border-color:var(--jor-br);color:var(--jor)}
+.tally{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tally .t{background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 10px;font-size:12.5px}
+.tally .t b{font-size:14px;color:var(--jor-deep)}
+.tally .t.tot{background:var(--jor);border-color:var(--jor);color:#fff}
+.tally .t.tot b{color:#fff}
+
+/* ══════════════════════════════════════════════════════════════════════
+   5. WORD PREVIEW
+   ══════════════════════════════════════════════════════════════════════ */
+/* The preview is a true-scale A4 page: the container is 210mm wide, so every
+   size below is written in cqw (1cqw = 2.1mm = 0.0827in, 1pt = 0.168cqw).
+   That is what lets the one-page check mean anything. */
+.page{background:#fff;width:100%;max-width:640px;margin:0 auto;
+  box-shadow:0 2px 6px rgba(9,40,30,.10),0 16px 40px rgba(9,40,30,.13);border-radius:2px;
+  font-family:var(--word);color:#000;aspect-ratio:210/297;overflow:hidden;
+  container-type:inline-size;line-height:1.3}
+.page .logo{display:block;margin:0 auto 2cqw;height:auto}
+
+/* plain — the typed list, 1in margins, 12pt body */
+.page.pl{padding:12.1cqw 12.1cqw 6cqw;font-size:15px;font-size:2.01cqw}
+.page.pl h1{font-size:22px;font-size:3.02cqw;font-weight:400;text-align:center;margin:0 0 1.6cqw;line-height:1.3}
+.page.pl .sec{margin:0 0 .4cqw}
+.page.pl ul{margin:0 0 1.6cqw;padding-left:4cqw}
+.page.pl li{margin:0 0 .3cqw}
+.page.pl .tot{margin-top:2.2cqw}
+
+/* letterhead — full-bleed banner, styled sections, footer bar */
+.page.lh{display:flex;flex-direction:column}
+.page.lh .band{width:100%;display:block}
+.page.lh .rule{height:.35cqw;min-height:1px;background:#B08D2E}
+.page.lh .inner{flex:1;padding:2cqw 9.1cqw 1cqw;font-size:12px;font-size:1.85cqw}
+.page.lh h1{font-size:19px;font-size:2.85cqw;font-weight:700;color:#11466E;margin:0 0 .5cqw;text-align:center;line-height:1.25}
+.page.lh .sub{text-align:center;font-size:1.68cqw;letter-spacing:.1em;text-transform:uppercase;color:#6A6A6A;margin:0 0 1.8cqw}
+.page.lh .sec{font-weight:700;color:#11466E;font-size:1.93cqw;border-bottom:.14cqw solid #B08D2E;
+  padding-bottom:.3cqw;margin:1.6cqw 0 .6cqw}
+.page.lh ul{margin:0;padding-left:3.4cqw}
+.page.lh li{margin:0 0 .35cqw}
+.page.lh .tot{margin:2cqw 0 0;font-weight:700;color:#11466E;background:#F6F0E2;
+  border-top:.2cqw solid #B08D2E;padding:.6cqw .8cqw}
+/* footer band: the composed graphic as backdrop, wording set over the mint */
+.page.lh .foot{background-size:100% 100%;background-repeat:no-repeat;
+  height:9.66cqw;padding:2.15cqw 0 0 9.1cqw;box-sizing:border-box}
+.page.lh .foot .mid{font-size:1.26cqw;color:#3F5A50;line-height:1.35}
+.page.lh .foot .site{font-size:1.43cqw;color:#00794F;font-weight:700;line-height:1.3}
+.fitnote{max-width:640px;margin:10px auto 0;font-size:12px;color:var(--ink-3);display:flex;gap:8px;align-items:center}
+.fitnote.over{color:var(--warn);font-weight:600}
+.page .sec{margin:0 0 3px}
+.page ul{margin:0 0 12px;padding-left:26px}
+.page li{margin:0 0 2px}
+.page .lbl{color:var(--red)}
+.page .tot{margin-top:16px}
+.empty{color:var(--ink-3);text-align:center;padding:40px 10px;font-size:13px}
+.mapgrid{display:grid;grid-template-columns:170px 1fr;gap:8px;align-items:center;font-size:13px}
+.tblwrap{max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:10px}
+table.raw{border-collapse:collapse;font-size:11.5px;width:100%}
+table.raw td,table.raw th{border:1px solid var(--line-2);padding:2px 5px;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis}
+table.raw th{background:var(--mist-3);position:sticky;top:0;font-weight:600}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:var(--jor-deep);color:#fff;
+  padding:10px 18px;border-radius:9px;font-size:13.5px;box-shadow:var(--shadow);opacity:0;transition:.25s;z-index:60;pointer-events:none}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+/* JORIS: the wait before the rooming list opens, the way back, and the file it was opened from */
+#jwait{position:fixed;inset:0;z-index:99999;background:#F5FAF8;display:grid;place-items:center;font:15px/1.5 "Segoe UI",system-ui,Arial,sans-serif;color:#13251E}
+#jwaitbox{max-width:460px;padding:24px;text-align:center}#jwaitbox h1{font:700 26px Georgia,serif;margin:0 0 8px}#jwaitbox a{color:#0B6B4B;font-weight:600}
+#jback{display:inline-flex;align-items:center;margin-right:12px;padding:5px 11px;border-radius:99px;background:rgba(255,255,255,.18);color:#fff;font:600 13px "Segoe UI",system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+#jback:hover{background:rgba(255,255,255,.3)}
+#jfile{display:flex;flex-direction:column;gap:4px;padding:7px 16px;background:#E8F3EE;border-bottom:1px solid #CDE7DC;font:13.5px "Segoe UI",system-ui,sans-serif;color:#13251E}
+#jfile a{color:#0B6B4B}
+@media print{#jwait,#jfile,#jback{display:none!important}}
+</style>
+</head>
+<body>
+<div id="jwait"><div id="jwaitbox"><h1>Rooming list</h1><p id="jwaitmsg">Checking who is signed in…</p></div></div>
+<div id="app">
+  <div class="topbar">
+    <div class="brandmark">
+      <div class="bm"><img id="brandLogo" alt="Joe O&rsquo;Reilly Ireland"></div>
+      <div class="bt">Rooming List</div>
+      <div class="bs">Excel &rarr; Word</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="tbtn" id="btnCopy" disabled>Copy text</button>
+    <button class="tbtn primary" id="btnDocx" disabled>Download Word</button>
+  </div>
+
+  <div class="main">
+    <div class="pane" id="paneL">
+      <div class="sechead"><h2>1. Load the rooming list</h2></div>
+      <p class="hint">Drop in the operator&rsquo;s file. Excel &mdash; Approach / Tour Manager exports, Mondelios sheets, CIVILIT&Eacute;&nbsp;/&nbsp;NOM lists &mdash; and PDF rooming-list tables are read automatically; an unrecognised spreadsheet falls back to manual column mapping.</p>
+      <div id="drop">
+        <div class="dt">Drop an .xlsx or .pdf here</div>
+        <div class="ds">or click to choose a file &nbsp;&middot;&nbsp; nothing leaves this computer</div>
+      </div>
+      <input type="file" id="file" accept=".xlsx,.xlsm,.pdf" hidden>
+      <div id="loaded"></div>
+      <div id="mapper"></div>
+
+      <div id="editor" hidden>
+        <div class="sechead" style="margin-top:20px"><h2>2. Document details</h2></div>
+        <div class="card"><div class="cb">
+          <div class="grid g2">
+            <div><label class="f">Title</label><input id="fTitle" value="Final - Rooming List"></div>
+            <div><label class="f">Reference</label><input id="fRef" placeholder="26/1161"></div>
+          </div>
+          <div class="grid g2" style="margin-top:10px">
+            <div><label class="f">Subtitle / tour</label><input id="fSub" placeholder="Enchanting Ireland &middot; 11&ndash;22 Sep 2026"></div>
+            <div><label class="f">Style</label>
+              <select id="fStyle">
+                <option value="letterhead" selected>Letterhead &mdash; banner &amp; footer</option>
+                <option value="plain">Plain &mdash; typed list</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid g2" style="margin-top:10px">
+            <div><label class="f">Footer contact</label><input id="fContact" placeholder="Rep: your name &nbsp;&middot;&nbsp; your email &nbsp;&middot;&nbsp; the office number"></div>
+            <div><label class="f">Footer website</label><input id="fSite" value="jorireland.com"></div>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <label class="chk"><input type="checkbox" id="cLogo" checked> Logo on the Word document</label>
+            <select id="fLogoSize" style="width:auto;font-size:12.5px;padding:4px 6px">
+              <option value="30">Small</option>
+              <option value="45" selected>Medium</option>
+              <option value="62">Large</option>
+            </select>
+            <label class="chk"><input type="checkbox" id="cBanner" checked> Header banner</label>
+            <label class="chk"><input type="checkbox" id="cSort"> Sort each section A&ndash;Z</label>
+          </div>
+          <div class="row" style="margin-top:8px">
+            <button class="lbtn" id="btnLogo">Different logo&hellip;</button>
+            <button class="lbtn" id="btnLogoReset" hidden>Back to the JOR logo</button>
+            <button class="lbtn" id="btnBanner">Different banner&hellip;</button>
+            <button class="lbtn" id="btnBannerReset" hidden>Back to the islands</button>
+            <input type="file" id="logoFile" accept="image/png,image/jpeg" hidden>
+            <input type="file" id="bannerFile" accept="image/png,image/jpeg" hidden>
+          </div>
+        </div></div>
+
+        <div class="sechead" style="margin-top:20px"><h2>3. Rooms</h2></div>
+        <p class="hint">Edit anything &mdash; the page on the right updates as you type.</p>
+        <div class="tally" id="tally"></div>
+        <div class="rooms" id="rooms"></div>
+        <div style="margin-top:10px"><button class="lbtn" id="btnAddRoom">+ Add a room</button></div>
+      </div>
+    </div>
+
+    <div class="pane right">
+      <div id="preview"><div class="empty">The Word document appears here once a file is loaded.</div></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="../core/config.js?v=c531a51c"></script>
+<script src="../core/api.js?v=2a9916a9"></script>
+<script src="boot.js?v=58566894"></script>
+
+</body>
+</html>

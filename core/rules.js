@@ -81,6 +81,7 @@
     /* The Studio: itineraries and proposals. Removing from its shared library is management's, or the person's who added the thing. */
     'studio.use':         { management: 1, account: 1, operations: 1, marketing: 1 },
     'studio.remove':      { management: 1 },
+    'rooming.use':        { management: 1, account: 1, reservations: 1, operations: 1 },
     /* Everyone's own list of things to do; management can see anyone's and set cover. */
     'todo.others':        { management: 1 },
     'tasks.give':         { management: 1, account: 1, reservations: 1, accounts: 1, operations: 1, marketing: 1 },
