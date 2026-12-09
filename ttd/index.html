@@ -19,11 +19,23 @@
   .chips button.on{background:var(--jor);border-color:var(--jor);color:#fff}
   .chips b{margin-left:4px}
   table.ttd{min-width:1040px}
-  table.ttd td{vertical-align:top;padding:8px 8px}
+  table.ttd td{vertical-align:top;padding:7px 8px}
+  /* every second line shaded, the line under the pointer picked out, and a coloured edge for the priority */
+  table.ttd tbody tr:nth-child(even) td{background:#EDF5F1}
+  table.ttd tbody tr:hover td{background:#E0EFE7}
+  table.ttd tbody tr td:first-child{box-shadow:inset 4px 0 0 #D5DEDA}
+  table.ttd tbody tr.p1 td:first-child{box-shadow:inset 4px 0 0 var(--jor)}
+  table.ttd tbody tr.p2 td:first-child{box-shadow:inset 4px 0 0 #E0A93B}
+  table.ttd thead th{background:var(--jor-dark,#0B6B4B);color:#fff;border-bottom:0}
+  table.ttd thead th:first-child{border-top-left-radius:12px}table.ttd thead th:last-child{border-top-right-radius:12px}
+  .dy{display:inline-block;min-width:30px;padding:2px 7px;border-radius:99px;background:#EEF1F0;color:var(--ink-2);text-align:center}
+  .dy.d2{background:var(--warn-bg);color:var(--warn)}
+  .dy.d3{background:#F8D7DA;color:#842029}
   table.ttd th{white-space:normal;line-height:1.25;padding:8px 8px;vertical-align:bottom}
   table.ttd th.c,table.ttd th.num{max-width:76px}
   table.ttd .c{text-align:center}
-  table.ttd tr.on td{background:#f3fbf7}
+  table.ttd tbody tr.on td{background:#DDF3E8}
+  table.ttd tbody tr.on:hover td{background:#D2EEDF}
   .pr{border:1px solid var(--line);border-radius:99px;font:700 13px var(--sans);padding:4px 6px 4px 10px;min-height:32px;background:#fff;cursor:pointer}
   .pr.p1{background:var(--mist);border-color:var(--jor);color:var(--jor-dark)}
   .pr.p2{background:var(--warn-bg);border-color:#e6c98f;color:var(--warn)}
@@ -31,17 +43,21 @@
   .pr.auto{font-weight:600;border-style:dashed}
   .tick{width:22px;height:22px;accent-color:var(--jor);cursor:pointer}
   .dt{border:1px solid var(--line);border-radius:8px;padding:5px 4px;font:500 13px var(--sans);min-height:32px;background:#fff;width:126px}
+  .dt:not(.late):not(:focus):not(:hover){border-color:transparent;background:transparent}
   .dt.late{border-color:var(--err);color:var(--err)}
   .dt.mine{font-weight:700}
-  .what{min-width:200px;max-width:280px}
+  .what{min-width:240px;max-width:300px}
   .what a{font-weight:700;color:var(--ink);text-decoration:none}
   .what a:hover{text-decoration:underline}
-  .what span{display:block;font-size:12.5px;color:var(--ink-3);margin-top:2px}
+  .what span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12.5px;color:var(--ink-3);margin-top:2px}
   .what .acts{margin:6px 0 0;display:flex;gap:6px}
-  .cm{width:100%;min-width:230px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:400 13.5px/1.35 var(--sans);resize:vertical;min-height:34px;background:#fff}
+  .cm{width:100%;min-width:230px;border:1px solid transparent;border-radius:8px;padding:6px 8px;font:400 13.5px/1.35 var(--sans);resize:vertical;min-height:34px;background:rgba(255,255,255,.65)}
+  .cm:hover{border-color:var(--line);background:#fff}
+  .cm:focus{background:#fff}
+  .cm::placeholder{color:#9AA8A2;font-style:italic}
   .cm:focus,.dt:focus,.pr:focus{outline:2px solid var(--jor);outline-offset:-1px}
   .cm.saved{border-color:var(--jor)}
-  .onfile{display:block;font-size:12px;color:var(--ink-3);margin-top:4px;max-width:340px}
+  .onfile{display:block;font-size:12px;color:var(--ink-3);margin-top:3px;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .days{font-variant-numeric:tabular-nums;font-weight:700}
   .whoc{white-space:nowrap;font-weight:700}
   .hint{font-size:12.5px;color:var(--ink-3);margin:10px 2px 0}
@@ -52,6 +68,7 @@
   .ttdp table{width:100%;border-collapse:collapse;font-size:8.5pt}
   .ttdp th,.ttdp td{border:0.3mm solid #9fb3aa;padding:1.2mm 1.6mm;text-align:left;vertical-align:top}
   .ttdp th{background:#E8F3EE}
+  .ttdp tbody tr:nth-child(even) td{background:#F4F9F6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   @media (max-width:760px){.tbar select.in{flex:1;min-width:0}}
 </style>
 <script src="../core/door.js?v=4759b0df"></script>
@@ -77,6 +94,6 @@
 <script src="../core/sheet.js?v=e88c05fb"></script>
 <script src="../core/api.js?v=2a9916a9"></script>
 <script src="../core/ui.js?v=84024f02"></script>
-<script src="ttd.js?v=1ac7fcdf"></script>
+<script src="ttd.js?v=526c4ea7"></script>
 </body>
 </html>

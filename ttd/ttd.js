@@ -53,12 +53,12 @@
     const pr = '<select class="pr p' + esc(r.priority) + (r.prioritySet ? '' : ' auto') + '" data-pr="' + esc(r.key) + '" aria-label="Priority" title="' + (r.prioritySet ? 'Priority' : 'Priority as JORIS has it, from how pressing it is. Change it to make it yours.') + '">' +
       UI.options([['1', '1'], ['2', '2'], ['3', '3']], r.priority) + '</select>';
     const late = r.target && r.target < d.today;
-    return '<tr data-key="' + esc(r.key) + '"' + (r.today === 'yes' ? ' class="on"' : '') + '>' +
+    return '<tr data-key="' + esc(r.key) + '" class="p' + esc(r.priority) + (r.today === 'yes' ? ' on' : '') + '">' +
       (team ? '<td class="whoc">' + esc(r.whoName.split(' ')[0]) + '</td>' : '') +
       '<td class="nw">' + (r.added ? esc(short(r.added)) : '<span class="mini">—</span>') + '</td>' +
       '<td class="c">' + pr + '</td>' +
       '<td class="c"><input type="checkbox" class="tick" data-today="' + esc(r.key) + '"' + (r.today === 'yes' ? ' checked' : '') + ' aria-label="Actively working on today"></td>' +
-      '<td class="num days">' + (r.days === '' ? '' : r.days) + '</td>' +
+      '<td class="num days">' + (r.days === '' ? '' : '<span class="dy' + (+r.days > 30 ? ' d3' : +r.days > 7 ? ' d2' : '') + '">' + r.days + '</span>') + '</td>' +
       '<td><input type="date" class="dt' + (late ? ' late' : '') + (r.targetSet || r.task ? ' mine' : '') + '" data-target="' + esc(r.key) + '" value="' + esc(r.target) + '" aria-label="Completion date"></td>' +
       '<td class="what">' + (href ? '<a href="' + esc(href) + '">' + esc(r.what) + '</a>' : '<a>' + esc(r.what) + '</a>') + (r.detail ? '<span>' + esc(r.detail) + '</span>' : '') +
         (r.cover ? '<span>covering for ' + esc(r.cover) + '</span>' : '') +
@@ -68,7 +68,7 @@
       '<td class="nw">' + (r.ref ? '<a class="ref" href="' + esc(JOR.ROOT + 'register/#ref=' + encodeURIComponent(r.ref)) + '">' + esc(r.ref) + '</a>' : '') + '</td>' +
       '<td class="nw" data-cat="' + esc(r.key) + '">' + catHtml(r) + '</td>' +
       '<td><textarea class="cm" rows="1" maxlength="600" data-comment="' + esc(r.key) + '" placeholder="Where it stands" aria-label="Comment">' + esc(r.comment) + '</textarea>' +
-        (!r.comment && r.note ? '<span class="onfile">On the file, ' + esc(short(r.note.at)) + (r.note.by ? ' (' + esc(r.note.by.split(' ')[0]) + ')' : '') + ': ' + esc(r.note.text) + '</span>' : '') + '</td></tr>';
+        (!r.comment && r.note ? '<span class="onfile" title="' + esc(r.note.text) + '">On the file, ' + esc(short(r.note.at)) + (r.note.by ? ' (' + esc(r.note.by.split(' ')[0]) + ')' : '') + ': ' + esc(r.note.text) + '</span>' : '') + '</td></tr>';
   }
   function catHtml(r) { return r.commentAt ? esc(short(r.commentAt)) + (r.commentBy && r.commentBy !== (d.who.team ? r.whoName : d.who.name) ? '<div class="mini">' + esc(r.commentBy.split(' ')[0]) + '</div>' : '') : ''; }
 
