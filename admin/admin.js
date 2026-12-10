@@ -261,7 +261,7 @@
     const groups = [['Who gets the work', ['assigner', 'resLead', 'accountsLead', 'payablesLead', 'opsLead', 'complaintsLead', 'signoff', 'priceCheck']], ['Money', ['depositPayDays', 'finalDays']],
       ['Price checks', ['marginLow', 'marginHigh', 'similarPct', 'ratePct', 'billPct']], ['Following up', ['chaseDays', 'chaseMax']],
       ['Lost files', ['lostCodes']], ['Signing in', ['deviceCheck', 'deviceDays']],
-      ['The office', ['open', 'close', 'firstNumber', 'ratesMonth', 'closed']], ['Emails and Ask JORIS', ['emails', 'reminders', 'siteUrl', 'askJoris']]];
+      ['The office', ['open', 'close', 'firstNumber', 'ratesMonth', 'closed']], ['Emails and Ask JORIS', ['emails', 'guideMail', 'reminders', 'siteUrl', 'askJoris']]];
     $('#view').innerHTML = '<div class="card pad">' + groups.map(g => '<h3>' + esc(g[0]) + '</h3><div class="g3">' + g[1].map(one).join('') + '</div>').join('') +
       '<p class="mini">Work never goes to a shared list: it goes to the person named here, and when they are off, to whoever covers them.</p><div class="acts"><button class="btn p" id="ss">Save</button></div><div class="err" id="se"></div></div>' +
       (me.perms['door.manage'] ? '<div class="card pad" style="margin-top:14px" id="doorcard"></div><div class="card pad" style="margin-top:14px" id="showscard"></div><div class="card pad" style="margin-top:14px" id="askcard"></div>' : '') +

@@ -76,8 +76,10 @@
     if (g.guideStatus && g.mine) {
       h += '<div class="card pad"><h3>' + I('lock', 'sm') + 'The guide’s link</h3><div class="access"><div><div class="code">' + esc(pretty(g.code)) + '</div><div class="link">' + esc(guideLink(g.code)) + '</div>' +
         '<div class="acts"><button class="btn p" data-act="copy">' + I('copy', 'sm') + 'Copy the message</button>' +
+        '<a class="btn" id="gmail" href="mailto:' + esc(encodeURIComponent(g.guideEmail || '')) + '?subject=' + encodeURIComponent('Your JOR guide file — ' + g.ref + ' ' + (g.tourName || g.agent)) + '&body=' + encodeURIComponent(message(g)) + '">' + I('mail', 'sm') + 'Email it' + (g.guideEmail ? '' : '…') + '</a>' +
         (g.guidePhone ? '<a class="btn" target="_blank" rel="noopener" href="https://wa.me/' + esc(intl(g.guidePhone)) + '?text=' + encodeURIComponent(message(g)) + '">WhatsApp ' + esc(g.guideName ? g.guideName.split(' ')[0] : 'the guide') + '</a>' +
           '<a class="btn" href="sms:+' + esc(intl(g.guidePhone)) + '?&body=' + encodeURIComponent(message(g)) + '">Text message</a>' : '') + '<button class="btn" data-act="newcode">New code</button></div>' +
+        '<p class="mini">“Email it” opens your own email with the message ready' + (g.guideEmail ? ', addressed to the guide' : ' (add the guide’s email under Edit details and it is addressed too)') + '. WhatsApp and Text message work from a phone, or from a computer that is already linked to one.</p>' +
         '<p class="mini">The link opens the guide file straight away; the code is there if they type the address instead. It stops working when you close the guide file, and a week after the group goes home' +
         (g.departure ? ' (' + esc(UI.nice(D.addDays(g.departure, 7), true)) + ')' : '') + '.</p></div><div class="qr" title="The guide can scan this with their phone’s camera">' + qrSvg(guideLink(g.code)) + '<div class="mini" style="text-align:center">Scan with the phone camera</div></div></div></div>';
       h += '<div class="card pad"><h3>' + I('doc', 'sm') + 'Documents <span class="mini">' + docs.length + '</span></h3>' +
@@ -126,6 +128,7 @@
       body: '<div class="g2">' + UI.field('Tour name', '<input class="in" name="tourName" value="' + esc(g.tourName || '') + '" placeholder="e.g. L’Essentiel de l’Irlande" data-focus>') +
         UI.field('Office contact for the guide', '<select class="in" name="guideContact">' + UI.options([['', (nameOf(g.am) || 'The account manager') + ' (account manager)']].concat(office.map(p => [p.id, p.name])), g.guideContact || '') + '</select>', 'Their name and phone show on the guide’s phone; notes from the guide go to them.') +
         UI.field('Guide', '<input class="in" name="guideName" value="' + esc(g.guideName || '') + '">') + UI.field('Guide’s mobile', '<input class="in" type="tel" name="guidePhone" value="' + esc(g.guidePhone || '') + '" placeholder="087 123 4567">') + '</div>' +
+        UI.field('Guide’s email', '<input class="in" type="email" name="guideEmail" value="' + esc(g.guideEmail || '') + '" placeholder="for emailing them the link">') +
         UI.field('A note for the guide', '<textarea class="in" name="guideNotes" rows="10" style="min-height:190px" placeholder="Shown on the guide’s phone. The whole guide notes can go here.">' + esc(g.guideNotes || '') + '</textarea>', '<span data-count></span>') + '<div class="err" data-err></div>',
       foot: '<button class="btn" data-x>Cancel</button><button class="btn p" data-ok>' + (make ? 'Make it' : 'Save') + '</button>',
       on: (el, close) => {
@@ -137,7 +140,7 @@
           const note = v('guideNotes');
           if (note.length > MAX) { el.querySelector('[data-err]').textContent = 'The note is ' + note.length.toLocaleString('en-IE') + ' characters; ' + MAX.toLocaleString('en-IE') + ' is the most it holds. Shorten it, or add the full notes as a document under Guide notes.'; return; }
           try {
-            const r = await JOR.call('guide.save', { ref: g.ref, guide: { tourName: v('tourName'), guideContact: v('guideContact'), guideName: v('guideName'), guidePhone: v('guidePhone'), guideNotes: note } });
+            const r = await JOR.call('guide.save', { ref: g.ref, guide: { tourName: v('tourName'), guideContact: v('guideContact'), guideName: v('guideName'), guidePhone: v('guidePhone'), guideEmail: v('guideEmail'), guideNotes: note } });
             /* Never let a note be cut short without a word: what was kept is checked against what was typed. */
             const kept = r && r.file && typeof r.file.guideNotes === 'string' ? r.file.guideNotes.length : note.length;
             if (kept < note.length) { await load(g.ref); el.querySelector('[data-err]').textContent = 'Only the first ' + kept.toLocaleString('en-IE') + ' of ' + note.length.toLocaleString('en-IE') + ' characters were kept: the end of the note is NOT on the guide’s phone. Your full text is still in the box above. Copy it, and add it as a document under Guide notes.'; return; }
