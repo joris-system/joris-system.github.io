@@ -171,7 +171,7 @@
       (bl.flag && bl.ok ? '<div class="okbox flag">' + I('check', 'sm') + ' ' + esc(bl.flag.text) + ' <span class="mini">OK’d by ' + esc(bl.ok.by) + ': ' + esc(bl.ok.why) + '</span></div>'
         : bl.flag && bl.status !== 'paid' && bl.status !== 'ok' ? '<div class="errbox flag">' + I('flag', 'sm') + ' <b>Flagged:</b> ' + esc(bl.flag.text) + (me.perms['price.ok'] ? '' : ' <span class="mini">Management OK it before it is passed.</span>') + '</div>' : '') +
       '<div class="acts">' + (bl.flag && !bl.ok && (bl.status === 'tocheck' || bl.status === 'query') && me.perms['price.ok'] ? b('okflag', 'OK it') : '') + ((bl.status === 'tocheck' || bl.status === 'query') && check ? b('check', 'Check it', 'p') : '') + (bl.status === 'ok' && recv ? b('paid', 'Paid', 'p') : '') +
-      ((bl.status === 'tocheck' || bl.status === 'query') && billIn ? b('editbill', 'Change') : '') + '</div></div>';
+      ((bl.status === 'tocheck' || bl.status === 'query') && billIn ? (bl.invId ? (me.perms['invoices.edit'] ? '<a class="btn sm" href="../invoices/#id=' + encodeURIComponent(bl.invId) + '">Open the invoice</a>' : '') : b('editbill', 'Change')) : '') + '</div></div>';
   }
 
   async function refresh(msg) {

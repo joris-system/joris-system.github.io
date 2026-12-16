@@ -89,6 +89,7 @@
     const base = JOR.ROOT + x.part + '/';
     if (g.complaint) return base + '#complaint=' + encodeURIComponent(g.complaint);
     if (g.ref) return base + '#ref=' + encodeURIComponent(g.ref);
+    if (g.invoice) return base + '#id=' + encodeURIComponent(g.invoice);
     if (g.chase) return base + '#chase';
     return base;
   }
@@ -99,7 +100,7 @@
       (x.task ? '<div><button class="btn sm" data-taskdone="' + esc(x.task) + '">Done</button></div>' : '') + '</span></a>';
   }
   /* A few words under each tile’s name; the full line is the tile’s tooltip. */
-  const SHORT = { 'ttd/': 'Your list as a TTD', 'register/': 'RFPs and follow-ups', 'reservations/': 'Requests, the pink sheet', 'studio/': 'Itineraries and proposals', 'rooming/': 'Operator’s list to Word', 'costing/': 'The standard costing', 'money/': 'Deposits, payments, bills',
+  const SHORT = { 'ttd/': 'Your list as a TTD', 'register/': 'RFPs and follow-ups', 'reservations/': 'Requests, the pink sheet', 'studio/': 'Itineraries and proposals', 'rooming/': 'Operator’s list to Word', 'costing/': 'The standard costing', 'money/': 'Deposits, payments, bills', 'invoices/': 'By client, tour and number',
     'rates/': 'Hotels, visits, coaches', 'contacts/': 'Agents and their terms', 'guidefile/': 'On the guide’s phone', 'complaints/': 'Forms, QR codes, replies', 'finance/': 'Sales, margin, cash',
     'register/#dashboard': 'Turnaround, workloads', 'admin/': 'Logins, roles, settings', 'admin/#log': 'Every change and sign-in' };
   function tileHtml(p) {

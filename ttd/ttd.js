@@ -32,6 +32,7 @@
     const base = JOR.ROOT + x.part + '/';
     if (g.complaint) return base + '#complaint=' + encodeURIComponent(g.complaint);
     if (g.ref) return base + '#ref=' + encodeURIComponent(g.ref);
+    if (g.invoice) return base + '#id=' + encodeURIComponent(g.invoice);
     if (g.chase) return base + '#chase';
     return base;
   }

@@ -264,9 +264,9 @@
       ['The office', ['open', 'close', 'firstNumber', 'ratesMonth', 'closed']], ['Emails and Ask JORIS', ['emails', 'guideMail', 'reminders', 'siteUrl', 'askJoris']]];
     $('#view').innerHTML = '<div class="card pad">' + groups.map(g => '<h3>' + esc(g[0]) + '</h3><div class="g3">' + g[1].map(one).join('') + '</div>').join('') +
       '<p class="mini">Work never goes to a shared list: it goes to the person named here, and when they are off, to whoever covers them.</p><div class="acts"><button class="btn p" id="ss">Save</button></div><div class="err" id="se"></div></div>' +
-      (me.perms['door.manage'] ? '<div class="card pad" style="margin-top:14px" id="doorcard"></div><div class="card pad" style="margin-top:14px" id="showscard"></div><div class="card pad" style="margin-top:14px" id="askcard"></div>' : '') +
+      (me.perms['door.manage'] ? '<div class="card pad" style="margin-top:14px" id="doorcard"></div><div class="card pad" style="margin-top:14px" id="showscard"></div><div class="card pad" style="margin-top:14px" id="askcard"></div><div class="card pad" style="margin-top:14px" id="invcard"></div>' : '') +
       '<div class="card pad" style="margin-top:14px" id="studiocard"></div>';
-    if (me.perms['door.manage']) { doorCard(); showsCard(); askCard(); }
+    if (me.perms['door.manage']) { doorCard(); showsCard(); askCard(); invCard(); }
     studioCard();
     $('#ss').addEventListener('click', async () => {
       const out = {};
@@ -366,6 +366,23 @@
     $('#aset').addEventListener('click', () => { const v = $('#ak').value.trim(); if (!v) { $('#ae').textContent = 'Paste the key first.'; return; } save(v); });
     const off = $('#aoff');
     if (off) off.addEventListener('click', async () => { if (await UI.confirm('Take the key away?', 'Ask JORIS will answer from the guide only until a key is put in again.', 'Take it away', true)) save(''); });
+  }
+
+  /* Invoices by email: the code shared with the small program in the JORIS mailbox that reads them. An owner's to set. */
+  async function invCard() {
+    const el = $('#invcard');
+    if (!el) return;
+    let d;
+    try { d = await JOR.call('invmail.get'); } catch (e) { el.innerHTML = '<h3>' + I('mail', 'sm') + 'Invoices by email</h3><p class="mini">' + esc(e.message) + '</p>'; return; }
+    el.innerHTML = '<h3>' + I('mail', 'sm') + 'Invoices by email</h3>' +
+      '<p class="mini" style="margin:0 0 10px">Someone on the team forwards a supplier’s invoice to the invoices mailbox. It is read there and waits under Supplier invoices as “Just in”, with the document beside it, for accounts to confirm. Only emails from people with a JORIS login are taken. To link the two, paste the code the mailbox program shows when it is set up.</p>' +
+      (d.on ? '<div class="okbox">Linked.' + (d.last ? ' Last came in ' + esc(UI.when(d.last)) + '.' : ' Nothing has come in yet.') + '</div>' : '<div class="warnbox">Not linked: no invoices come in by email.</div>') +
+      '<div class="g2" style="margin-top:10px">' + UI.field(d.on ? 'A new code' : 'The code', '<input class="in" id="ivc" type="password" autocomplete="off" spellcheck="false">') + '</div>' +
+      '<div class="acts"><button class="btn p" id="ivset">' + (d.on ? 'Link again' : 'Link') + '</button>' + (d.on ? '<button class="btn dngr" id="ivoff">Take the link away</button>' : '') + '</div><div class="err" id="ive"></div>';
+    const save = async code => { $('#ive').textContent = ''; try { const r = await JOR.call('invmail.set', { code: code }); UI.toast(r.on ? 'Linked.' : 'The link is gone.'); invCard(); } catch (e) { $('#ive').textContent = e.message; } };
+    $('#ivset').addEventListener('click', () => { const v = $('#ivc').value.trim(); if (!v) { $('#ive').textContent = 'Paste the code first.'; return; } save(v); });
+    const off = $('#ivoff');
+    if (off) off.addEventListener('click', async () => { if (await UI.confirm('Take the link away?', 'No more invoices come in by email until it is linked again. Those already in JORIS stay.', 'Take it away', true)) save(''); });
   }
 
   async function showsCard() {

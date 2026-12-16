@@ -346,6 +346,7 @@ window.UI = (function () {
     { href: 'rooming/', icon: 'key', t: 'Rooming list', s: 'An operator’s rooming list in, JOR’s one-page Word list out', perm: 'rooming.use' },
     { href: 'costing/', icon: 'calc', t: 'Costing', s: 'One standard costing, fed by the pink sheet and the rates', perm: 'costing.view' },
     { href: 'money/', icon: 'euro', t: 'Money', s: 'Deposits, final payments, suppliers’ bills', perm: 'money.view' },
+    { href: 'invoices/', icon: 'doc', t: 'Supplier invoices', s: 'Every supplier’s invoice: find it by client, tour, voucher, number or supplier', perm: 'invoices.edit' },
     { href: 'rates/', icon: 'tag', t: 'Suppliers & rates', s: 'Hotels, visits, coaches — their terms and rates by year', perm: 'rates.view' },
     { href: 'contacts/', icon: 'users', t: 'Agents & contacts', s: 'JOR’s own database: agents’ terms, contacts, mailings', perm: 'agents.view' },
     { href: 'guidefile/', icon: 'doc', t: 'Guide files', s: 'Documents on the guide’s phone', perm: 'guide.office' },

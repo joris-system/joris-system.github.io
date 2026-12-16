@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-src blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://europe-west1-joris-6dc55.cloudfunctions.net; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#00A66E">
+<title>Supplier invoices — JORIS</title>
+<link rel="icon" href="../core/icon-192.png">
+<link rel="stylesheet" href="../core/style.css?v=56cf0238">
+<style>
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chips button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:6px 14px;font:600 13px var(--sans);color:var(--ink-2);cursor:pointer}
+  .chips button i{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:7px;background:var(--c,#B9C6C0)}
+  .chips button b{margin-left:5px}
+  .chips button.on{background:var(--jor-dark);border-color:var(--jor-dark);color:#fff}
+  .bar.chipbar{margin-top:-2px}
+  .tpbar .lab{font-size:12.5px;font-weight:700;color:var(--ink-3);margin-right:2px}.tpbar .sp{flex:1}.tpbar .btn{flex:none}.tpbar .cnt{background:#fff;color:var(--jor-deep);border-radius:99px;padding:0 7px}.tpbar button.btn.p{border-radius:10px;padding:8px 14px;background:var(--jor);color:#fff;border-color:var(--jor)}
+  .mt{display:inline-flex;gap:6px;align-items:center;cursor:pointer}.mt input{width:18px;height:18px;accent-color:var(--jor)}
+  table.inv{min-width:1080px}
+  table.inv thead th{background:var(--jor-dark);color:#fff;border-bottom:0;white-space:nowrap;padding:9px 10px}
+  table.inv thead th button{all:unset;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
+  table.inv thead th button:focus-visible{outline:2px solid var(--on-jor);outline-offset:3px;border-radius:3px}
+  table.inv thead th:first-child{border-top-left-radius:12px}table.inv thead th:last-child{border-top-right-radius:12px}
+  table.inv td{padding:8px 10px;vertical-align:top}
+  table.inv tbody tr:nth-child(even) td{background:#EDF5F1}
+  table.inv tbody tr:hover td{background:#E0EFE7}
+  table.inv tbody tr{cursor:pointer}
+  table.inv tbody tr td:first-child{box-shadow:inset 5px 0 0 var(--c,#D5DEDA)}
+  table.inv tfoot td{border-top:2px solid var(--jor-dark);font-weight:700;background:#fff}
+  .s-new{--c:#12A5A5}.s-tour{--c:#C0392B}.s-query{--c:#8E3B8A}.s-tocheck{--c:#E0A93B}.s-nofile{--c:#7C8C86}.s-euro{--c:#C9702B}.s-ok{--c:#2E6FB0}.s-paid{--c:#00A66E}
+  .st{display:inline-flex;align-items:center;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+  .st.s-new{background:#D6F1F1;color:#0E6161}.st.s-tour{background:#FBE3E0;color:#8E2018}.st.s-query{background:#F3E2F2;color:#6E2A6B}.st.s-tocheck{background:#FCEFD3;color:#7D5206}.st.s-nofile{background:#E6EBE9;color:#4B5A54}.st.s-euro{background:#FAE5D5;color:#8A4514}.st.s-ok{background:#DDEAF7;color:#1F5183}.st.s-paid{background:#D3EFE2;color:#0B6B4B}
+  .ty{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:700;margin-top:3px}
+  .ty.hotel{background:#E4E8F8;color:#36458F}.ty.visit{background:#DDF1F1;color:#17666A}.ty.restaurant{background:#FBE6DA;color:#94441A}.ty.coach{background:#F6EBC9;color:#6F5510}.ty.guide{background:#EADFF5;color:#5E3A8A}.ty.other{background:#E9EDEB;color:#4B5A54}
+  table.inv .sup b{display:block}
+  .tr{display:block;white-space:nowrap}
+  .tr .ref{font-weight:700}
+  .late{color:var(--err);font-weight:700}
+  .yes{color:var(--jor-deep)}
+  mark{background:#FFE9A6;color:inherit;border-radius:3px;padding:0 1px}
+  .hint{font-size:12.5px;color:var(--ink-3);margin:10px 2px 0}
+  body.drop .page{outline:3px dashed var(--jor);outline-offset:-8px;border-radius:16px}
+  /* For Tourplan: the four things Creditors asks for */
+  .tp{border:1px solid var(--mist);background:var(--mist-3);border-radius:12px;padding:4px 12px}
+  .tp div{display:flex;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line-2)}
+  .tp div:last-child{border-bottom:0}
+  .tp span{width:126px;flex:none;font-size:12.5px;color:var(--ink-3)}
+  .tp b{flex:1;min-width:0;overflow-wrap:anywhere;font-size:15px;font-variant-numeric:tabular-nums}
+  .says{margin:10px 0 0;display:grid;gap:6px}
+  .says div{border-radius:9px;padding:7px 11px;font-size:13px}
+  .says .stop,.says .look{background:var(--err-bg);color:#7d1b15}.says .fix{background:var(--warn-bg);color:#73490a}.says .note{background:#eef1f0;color:var(--ink-2)}.says .good{background:var(--mist-2);color:var(--jor-dark)}
+  .tl{width:100%;border-collapse:collapse;font-size:13.5px}
+  .tl th{text-align:left;font-size:11.5px;color:var(--ink-3);padding:4px 6px;border-bottom:1px solid var(--line)}
+  .tl td{padding:7px 6px;border-bottom:1px solid var(--line-2);vertical-align:top}
+  .tl .num,.tl th.num{text-align:right;font-variant-numeric:tabular-nums}
+  /* The form */
+  .dlg.inform{width:min(760px,100%)}
+  .dlg.inform.beside{width:min(1480px,100%);height:94vh}
+  .dlg.inform.beside .b{display:grid;grid-template-columns:minmax(0,1fr) minmax(380px,40%);gap:18px;overflow:hidden;flex:1}
+  .dlg.inform.beside .left{overflow:auto;padding-right:6px}
+  .right{display:none}
+  .dlg.inform.beside .right{display:flex;flex-direction:column;min-height:0}
+  .right iframe,.right .pic{flex:1;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff;min-height:0}
+  .right .pic{overflow:auto}.right .pic img{width:100%;display:block}
+  .right p{font-size:12.5px;color:var(--ink-3);margin:0 0 6px}
+  .drop{border:2px dashed var(--mist);border-radius:12px;padding:12px;text-align:center;color:var(--ink-2);margin:2px 0 14px;background:var(--mist-3)}
+  .drop.over{border-color:var(--jor)}
+  .rows{border:1px solid var(--line);border-radius:12px;padding:10px 10px 2px;margin:0 0 10px;background:#fff}
+  .rows .r1{display:grid;grid-template-columns:104px 124px minmax(110px,1fr) 70px 110px 110px 36px;gap:6px}
+  .rows .r2{display:grid;grid-template-columns:104px minmax(0,1fr) 36px;gap:6px;margin:4px 0 8px}
+  .rows .in{min-height:36px;padding:6px 8px;font-size:13.5px}
+  .rows .num{text-align:right}
+  .rows .who{font-size:12px;color:var(--ink-3);align-self:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rows .who.bad{color:var(--err);font-weight:700}
+  .lh{display:grid;grid-template-columns:104px 124px minmax(110px,1fr) 70px 110px 110px 36px;gap:6px;font-size:11.5px;font-weight:700;color:var(--ink-3);padding:0 11px 4px}
+  .more{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  h3.fh{font:700 15px var(--sans);margin:14px 0 8px}
+  @media (max-width:980px){.dlg.inform.beside{height:auto}.dlg.inform.beside .b{display:block;overflow:auto}.dlg.inform.beside .right{height:60vh;margin-bottom:14px}}
+  @media (max-width:760px){.lh{display:none}.rows .r1{grid-template-columns:1fr 1fr}}
+  .invp{font-family:var(--sans);color:#13251E}.invp h2{font-family:var(--serif);font-size:15pt;margin:0 0 1mm}.invp p{font-size:9pt;margin:0 0 3mm}
+  .invp table{width:100%;border-collapse:collapse;font-size:8.5pt}.invp th,.invp td{border:.3mm solid #9fb3aa;padding:1.2mm 1.6mm;text-align:left;vertical-align:top}.invp th{background:#E8F3EE}
+</style>
+<script src="../core/door.js?v=4759b0df"></script>
+</head>
+<body>
+<div class="page">
+  <div class="head">
+    <div><h2 class="ph">Supplier invoices</h2><p class="sub">Every supplier’s invoice in one place. Find it by client, tour, voucher, invoice number, supplier or amount.</p></div>
+    <div class="sp"></div>
+    <button class="btn" id="pr"></button><button class="btn" id="xl"></button><button class="btn p hidden" id="add"></button>
+  </div>
+  <div class="bar"><input class="in srch" id="q" type="search" placeholder="Client, 27/1001, BLGR number, voucher, invoice number, supplier or amount" aria-label="Find an invoice" autocomplete="off">
+    <select class="in" id="ty" aria-label="Kind of supplier"></select><select class="in" id="cl" aria-label="Client"></select><select class="in" id="mo" aria-label="Month"></select></div>
+  <div class="bar chipbar"><div class="chips" id="chips"></div></div>
+  <div class="bar chipbar chips tpbar hidden" id="tpchips"></div>
+  <div id="view"><div class="empty">Loading…</div></div>
+  <p class="hint" id="hint"></p>
+</div>
+<div id="side" class="side hidden"></div>
+
+<script src="../core/config.js?v=2ec8ea6c"></script>
+<script src="../core/brand.js?v=805730c9"></script>
+<script src="../core/rules.js?v=36dfb631"></script>
+<script src="../core/dates.js?v=9f278441"></script>
+<script src="../core/invoices.js?v=bd03d172"></script>
+<script src="../core/sheet.js?v=e88c05fb"></script>
+<script src="../core/api.js?v=2a9916a9"></script>
+<script src="../core/ui.js?v=b6720e03"></script>
+<script src="invoices.js?v=5e627826"></script>
+</body>
+</html>

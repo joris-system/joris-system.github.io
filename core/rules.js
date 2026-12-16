@@ -55,6 +55,8 @@
     'money.receive':      { management: 1, accounts: 1 },
     'money.bills':        { management: 1, accounts: 1, account: 'own' },
     'money.check':        { management: 1, account: 'own' },
+    /* Suppliers' invoices: accounts put them in; an account manager sees those for their own files (money.view) and checks them. */
+    'invoices.edit':      { management: 1, accounts: 1 },
     /* Costing, rates and suppliers. */
     'costing.view':       { management: 1, account: 'own' },
     'costing.edit':       { management: 1, account: 'own' },
