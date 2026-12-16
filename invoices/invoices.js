@@ -97,7 +97,7 @@
       '<td class="num nw"><b>' + (v.total === '' ? '—' : esc(cash(v.total, v))) + '</b>' + (v.part ? '<div class="mini">your tours</div>' : '') + '</td><td class="nw' + (late(v) ? ' late' : '') + '">' + esc(v.dueOn ? UI.nice(v.dueOn, true) : '') + '</td>' +
       '<td><span class="st s-' + esc(v.state) + '">' + esc(V.STATE[v.state]) + '</span>' + (v.copy ? ' <span class="pill err">Looks like a copy</span>' : '') + (v.ibanNew ? ' <span class="pill err">Bank details changed</span>' : '') + (flag && v.state !== 'paid' ? ' <span class="pill err">Flagged</span>' : '') + '</td>' +
       '<td class="nw">' + tpCell(v) + '</td>' +
-      '<td class="c">' + (v.file && !v.part ? '<button class="btn sm" data-doc="' + esc(v.id) + '">Open</button>' : v.link ? '<a class="btn sm" href="' + esc(v.link) + '" target="_blank" rel="noopener noreferrer">Open</a>' : '<span class="mini">—</span>') + '</td></tr>';
+      '<td class="c">' + (v.file && !v.part ? '<button class="btn sm" data-doc="' + esc(v.id) + '">Open</button>' : v.link ? '<a class="btn sm" href="' + esc(v.link) + '" target="_blank" rel="noopener noreferrer">Open</a>' : edit ? '<button class="btn sm ghost" data-adddoc="' + esc(v.id) + '" title="Put the invoice’s PDF or photo on it">Add</button>' : '<span class="mini">—</span>') + '</td></tr>';
   }
 
   function tpCell(v) {
@@ -168,6 +168,17 @@
 
   /* The document that came with the email. */
   async function docOf(v) { const r = await JOR.call('invoice.file', { id: v.id }); return new File([Uint8Array.from(atob(r.data), c => c.charCodeAt(0))], r.name, { type: r.type }); }
+  async function keepDoc(id, f) {
+    if (f.size > 12 * 1024 * 1024) throw new Error(f.name + ' is over 12 MB. Save a smaller copy and try again.');
+    const b = new Uint8Array(await f.arrayBuffer());
+    let s = ''; for (let i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768));
+    return JOR.call('invoice.attach', { id: id, name: f.name, data: btoa(s) });
+  }
+  function addDoc(id) {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,.jpg,.jpeg,.png,.webp';
+    i.addEventListener('change', async () => { if (!i.files[0]) return; try { await keepDoc(id, i.files[0]); await refresh('The invoice is on it.'); } catch (x) { UI.toast(x.message, 6000); } });
+    i.click();
+  }
   async function openDoc(v, btn) {
     const w = window.open('', '_blank'); btn.disabled = true;                 // opened on the click itself, so it isn't taken for a pop-up
     try { const u = URL.createObjectURL(await docOf(v)); if (w) w.location.href = u; else location.href = u; setTimeout(() => URL.revokeObjectURL(u), 60000); } catch (e) { if (w) w.close(); UI.toast(e.message, 6000); }
@@ -207,19 +218,19 @@
   const emptyLine = () => ({ ref: '', tp: '', vouchers: [], what: '', pax: '', amount: '', cost: '' });
   function form(v, file) {
     v = v || {};
-    let lines = (v.lines && v.lines.length ? v.lines : [emptyLine()]).map(l => Object.assign(emptyLine(), l)), url = '';
+    let doc = null, lines = (v.lines && v.lines.length ? v.lines : [emptyLine()]).map(l => Object.assign(emptyLine(), l)), url = '';
     const isNew = !v.id, sups = data.suppliers.map(s => ({ v: s.name, t: s.name, h: s.town || '' }));
     if (v.supplier && !sups.some(s => s.v === v.supplier)) sups.push({ v: v.supplier, t: v.supplier, h: '' });
     const dlg = UI.dialog({
       title: isNew ? 'An invoice in' : v.state === 'new' ? 'Confirm this invoice' : 'Change ' + v.supplier + ' ' + v.invoiceNo, wide: true,
-      body: '<div class="left"><div class="drop" data-drop>Drop the invoice here to see it beside the form' + ', or <button class="btn sm" data-pickfile>choose it</button><input type="file" accept=".pdf,image/*" class="hidden" data-file></div>' + (v.state === 'new' ? '<div class="says" style="margin:0 0 14px"><div class="fix">Read from the email' + (v.mailFrom ? ' ' + esc(v.mailFrom) + ' sent' : '') + '. Check each figure against the invoice, then confirm it.' + (v.unsure ? ' Not sure about: ' + esc(v.unsure) : '') + '</div>' + (v.copy ? '<div class="stop">This supplier’s invoice with this number is already in. It looks like a copy.</div>' : '') + '</div>' : '') +
+      body: '<div class="left"><div class="drop" data-drop>' + (v.file ? 'JORIS has this invoice. Drop another here to replace it' : 'Drop the invoice here. It shows beside the form and is kept with it') + ', or <button class="btn sm" data-pickfile>choose it</button><input type="file" accept=".pdf,image/*" class="hidden" data-file></div>' + (v.state === 'new' ? '<div class="says" style="margin:0 0 14px"><div class="fix">Read from the email' + (v.mailFrom ? ' ' + esc(v.mailFrom) + ' sent' : '') + '. Check each figure against the invoice, then confirm it.' + (v.unsure ? ' Not sure about: ' + esc(v.unsure) : '') + '</div>' + (v.copy ? '<div class="stop">This supplier’s invoice with this number is already in. It looks like a copy.</div>' : '') + '</div>' : '') +
         '<div class="g2">' + UI.field('Supplier', UI.pick('supplier', sups, v.supplier || '', { free: true, focus: isNew, placeholder: 'Start typing the supplier' })) + UI.field('What they are', '<select class="in" name="type">' + UI.options(Object.keys(TYPE).map(k => [k, TYPE[k]]), v.type || 'other') + '</select>') + '</div>' +
         '<div class="g3">' + UI.field('Invoice number', '<input class="in" name="invoiceNo" autocomplete="off" value="' + esc(v.invoiceNo || '') + '">', 'Reference in Tourplan') + UI.field('Invoice date', '<input class="in" type="date" name="invoiceDate" value="' + esc(v.invoiceDate || '') + '">', 'Transaction date in Tourplan') + UI.field('Payment due', '<input class="in" type="date" name="dueOn" value="' + esc(v.dueOn || '') + '">') + '</div>' +
         '<div class="g3">' + UI.field('Total to pay', UI.moneyIn('total', v.total), 'Expected total in Tourplan') + UI.field('Net', UI.moneyIn('net', v.net)) + UI.field('VAT', UI.moneyIn('vat', v.vat)) + '</div>' +
         '<div class="g3">' + UI.field('Currency', '<select class="in" name="currency">' + UI.options([['EUR', 'Euro'], ['GBP', 'Sterling'], ['USD', 'US dollars'], ['CHF', 'Swiss francs'], ['CAD', 'Canadian dollars']], v.currency || 'EUR') + '</select>') + '<div data-euro>' + UI.field('What it comes to in euro', UI.moneyIn('euro', v.euro)) + '</div>' + UI.field('This is', '<select class="in" name="kind">' + UI.options([['invoice', 'An invoice'], ['credit', 'A credit note']], v.kind || 'invoice') + '</select>') + '</div>' +
         '<h3 class="fh">Which tours it is for</h3><div class="lh"><span>Tour</span><span>Tourplan ref</span><span>Voucher numbers</span><span>People</span><span>On the invoice</span><span>In Tourplan</span><span></span></div><div data-lines></div>' +
         '<div class="more"><button class="btn sm" data-addline>' + I('plus', 'sm') + 'Another tour</button><button class="btn sm" data-paste>Paste from Tourplan</button><button class="btn sm" data-sheet>From a spreadsheet</button><input type="file" accept=".xlsx,.csv" class="hidden" data-sheetfile></div>' +
-        '<div class="says" data-says></div><h3 class="fh">If you want them</h3><div class="g3">' + UI.field('Their bank account (IBAN)', '<input class="in" name="iban" autocomplete="off" value="' + esc(v.iban || '') + '">', 'JORIS says if it changes from one invoice to the next.') + UI.field('Their code in Tourplan', '<input class="in" name="tpCode" autocomplete="off" value="' + esc(v.tpCode || '') + '">', 'Filled in when you paste from Select Vouchers.') + UI.field('Where the invoice is kept (link)', '<input class="in" name="link" placeholder="https://" value="' + esc(v.link || '') + '">', v.file ? 'JORIS has the document from the email.' : 'JORIS doesn’t keep the document itself yet.') + '</div>' + UI.field('Note', '<input class="in" name="notes" value="' + esc(v.notes || '') + '">') + '</div><div class="right"><p data-name></p><div class="pic hidden"></div></div>',
+        '<div class="says" data-says></div><h3 class="fh">If you want them</h3><div class="g3">' + UI.field('Their bank account (IBAN)', '<input class="in" name="iban" autocomplete="off" value="' + esc(v.iban || '') + '">', 'JORIS says if it changes from one invoice to the next.') + UI.field('Their code in Tourplan', '<input class="in" name="tpCode" autocomplete="off" value="' + esc(v.tpCode || '') + '">', 'Filled in when you paste from Select Vouchers.') + UI.field('Where the invoice is kept (link)', '<input class="in" name="link" placeholder="https://" value="' + esc(v.link || '') + '">', 'Only if it is kept somewhere else. One dropped on this form is kept in JORIS.') + '</div>' + UI.field('Note', '<input class="in" name="notes" value="' + esc(v.notes || '') + '">') + '</div><div class="right"><p data-name></p><div class="pic hidden"></div></div>',
       foot: '<div class="err" data-err style="flex:1;align-self:center"></div>' + (v.state === 'new' ? '<button class="btn dngr" data-bin>Not one to keep</button>' : '') + '<button class="btn" data-x>Cancel</button><button class="btn p" data-ok>' + (isNew ? 'Put it in' : v.state === 'new' ? 'Confirm' : 'Save') + '</button>'
     });
     const el = dlg.el, q = s => el.querySelector(s), val = n => q('[name=' + n + ']').value.trim();
@@ -307,20 +318,22 @@
     }
     const dz = q('[data-drop]');
     q('[data-pickfile]').addEventListener('click', () => q('[data-file]').click());
-    q('[data-file]').addEventListener('change', e => { if (e.target.files[0]) show(e.target.files[0]); });
+    q('[data-file]').addEventListener('change', e => { if (e.target.files[0]) { doc = e.target.files[0]; show(doc); } });
     el.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
     el.addEventListener('dragleave', () => dz.classList.remove('over'));
-    el.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); document.body.classList.remove('drop'); dz.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) /\.(xlsx|csv)$/i.test(f.name) ? SHEET.read(f).then(t => { const g = fromSheet(t); if (g.length) { lines = g; drawLines(); } }).catch(x => UI.toast(x.message)) : show(f); });
+    el.addEventListener('drop', e => { e.preventDefault(); e.stopPropagation(); document.body.classList.remove('drop'); dz.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) /\.(xlsx|csv)$/i.test(f.name) ? SHEET.read(f).then(t => { const g = fromSheet(t); if (g.length) { lines = g; drawLines(); } }).catch(x => UI.toast(x.message)) : show(doc = f); });
     q('[data-ok]').addEventListener('click', async e => {
       const g = gather(), s = data.suppliers.find(x => x.name === val('supplier'));
       e.target.disabled = true; q('[data-err]').textContent = '';
       try {
         const r = await JOR.call('invoice.save', { invoice: Object.assign(g, { id: v.id, rev: v.rev, supplierId: s ? s.id : '', supplier: val('supplier'), type: val('type'), kind: val('kind'), invoiceNo: val('invoiceNo'), invoiceDate: val('invoiceDate'), dueOn: val('dueOn'), receivedOn: v.receivedOn || '', iban: val('iban'), tpCode: val('tpCode'), link: val('link'), notes: val('notes') }) });
+        let kept = '';
+        if (doc) try { await keepDoc(r.invoice.id, doc); } catch (x) { kept = x.message; }        // the invoice is in either way
         if (url) URL.revokeObjectURL(url);
-        dlg.close(); openId = r.invoice.id; await refresh(isNew ? 'It’s in.' : v.state === 'new' ? 'Confirmed.' : 'Saved.');
+        dlg.close(); openId = r.invoice.id; await refresh(isNew ? 'It’s in.' : v.state === 'new' ? 'Confirmed.' : 'Saved.'); if (kept) UI.toast('The invoice is in, but its document wasn’t kept: ' + kept, 8000);
       } catch (x) { e.target.disabled = false; q('[data-err]').textContent = x.message; }
     });
-    if (file) show(file);
+    if (file) show(doc = file);
     const bin = q('[data-bin]');
     if (bin) bin.addEventListener('click', async () => { if (!await UI.confirm('Take it off the list?', 'For an email that isn’t an invoice, or a copy of one. The email itself stays in the mailbox.', 'Take it off', true)) return; try { await JOR.call('invoice.remove', { id: v.id }); dlg.close(); openId = null; await refresh('Taken off.'); } catch (x) { q('[data-err]').textContent = x.message; } });
     if (v.file && v.state === 'new') docOf(v).then(f => { if (document.body.contains(el)) show(f); }).catch(x => UI.toast(x.message, 6000));
@@ -354,6 +367,8 @@
     const s = e.target.closest('[data-sort]');
     if (s) { const k = s.dataset.sort; sort = { k: k, up: sort.k === k ? !sort.up : k !== 'date' && k !== 'total' }; render(); return; }
     const dc = e.target.closest('[data-doc]');
+    const ad = e.target.closest('[data-adddoc]');
+    if (ad) { addDoc(ad.dataset.adddoc); return; }
     if (dc) { openDoc(data.invoices.find(x => x.id === dc.dataset.doc), dc); return; }
     if (e.target.closest('a') || e.target.closest('.mt')) return;
     const o = e.target.closest('[data-open]'); if (o) openOne(o.dataset.open);
